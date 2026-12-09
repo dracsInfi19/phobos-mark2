@@ -1,0 +1,626 @@
+{
+  "rules": [
+    {
+      "id": "esp32-brownout",
+      "title": "ESP32 brownout: power supply is sagging",
+      "severity": "critical",
+      "category": "power",
+      "families": ["esp32"],
+      "patterns": ["Brownout detector was triggered", "brownout"],
+      "explanation": "The ESP32 reset itself because its 3.3V supply dropped below the safe level. This is almost always power, not code: a weak USB port, a long thin USB cable, a servo/relay/LED strip drawing too much current, or a missing capacitor.",
+      "fixes": [
+        "Power the board from a 5V 2A adapter or a powered USB hub, not a laptop's weak port.",
+        "Use a short, thick USB data cable (charge-only cables cause voltage drops).",
+        "Power servos, relays, motors and LED strips from their own supply with a shared GND.",
+        "Add a 100-470uF electrolytic capacitor between 3V3 and GND near the board."
+      ]
+    },
+    {
+      "id": "esp32-reset-wdt",
+      "title": "ESP32 watchdog reset loop",
+      "severity": "warning",
+      "category": "crash",
+      "families": ["esp32"],
+      "patterns": ["re:rst:0x(7|8|10)", "RTCWDT", "TG1WDT", "Task watchdog got triggered", "task_wdt"],
+      "explanation": "The watchdog restarted the board because a task stopped responding: a blocking while/for loop, delay() inside a network callback, a crashed task, or an infinite loop in setup(). The reset reason line tells you which watchdog fired.",
+      "fixes": [
+        "Remove long delay() calls and blocking loops from loop() and from Wi-Fi callbacks.",
+        "Call delay(0) or yield() inside long loops that keep the CPU busy.",
+        "Check the lines just before the reset for the code that was running.",
+        "If it reset immediately after upload, look for a while(1); or while(true) in setup()."
+      ]
+    },
+    {
+      "id": "esp32-panic",
+      "title": "ESP32 crash (Guru Meditation / core panic)",
+      "severity": "critical",
+      "category": "crash",
+      "families": ["esp32"],
+      "patterns": ["Guru Meditation Error", "re:Core +\\d+ panic'ed", "abort() was called", "assert failed:"],
+      "explanation": "The firmware crashed. Look at the exception name: LoadProhibited/StoreProhibited mean a bad or null pointer, InstrFetchProhibited means the program counter went wild, and IntegerDivideByZero is exactly that. The backtrace lists the functions that led to the crash.",
+      "fixes": [
+        "Read a sensor only after checking the object/pointer is valid; check Wire.begin()/SPI.begin() ran.",
+        "Do not use a String or Serial inside an interrupt handler.",
+        "Print the values just before the crash to find which library call fails.",
+        "Enable the exception decoder in the Arduino IDE 2.x or use addr2line with the .elf file."
+      ]
+    },
+    {
+      "id": "esp32-invalid-header",
+      "title": "ESP32 flash does not contain a valid app",
+      "severity": "critical",
+      "category": "upload",
+      "families": ["esp32"],
+      "patterns": ["invalid header: 0x", "invalid header"],
+      "explanation": "The bootloader tried to start the sketch but found empty or corrupt flash (often 0xffffffff). The upload did not actually write, the flash size/mode setting is wrong, or the board is stuck in download mode.",
+      "fixes": [
+        "Upload again and wait for 'Hash of data verified' before opening the Serial Monitor.",
+        "Set Tools > Flash Size and Flash Mode to match the board (usually 4MB, DIO, 80MHz).",
+        "Press EN (reset) once after uploading, then reopen the Serial Monitor.",
+        "Erase flash: esptool.py --chip esp32 erase_flash, then upload again."
+      ]
+    },
+    {
+      "id": "esp32-upload-connect",
+      "title": "esptool cannot connect to the ESP32",
+      "severity": "critical",
+      "category": "upload",
+      "families": ["esp32"],
+      "patterns": ["Failed to connect to ESP32", "Timed out waiting for packet header", "A fatal error occurred: Failed to connect"],
+      "explanation": "The uploader could not put the chip into download mode. The most common causes are: the wrong COM port selected, a missing USB driver, a charge-only cable, or BOOT not held during upload.",
+      "fixes": [
+        "Select the correct COM port in Tools > Port (unplug/replug to see which one appears).",
+        "Hold the BOOT button, press EN once, release BOOT, then click Upload.",
+        "Install the CH340 or CP210x driver if the port shows a warning in Device Manager.",
+        "Try a different USB cable and a USB 2.0 port directly on the laptop.",
+        "Lower Tools > Upload Speed to 115200."
+      ]
+    },
+    {
+      "id": "esp32-wrong-boot-mode",
+      "title": "ESP32 is in the wrong boot mode",
+      "severity": "warning",
+      "category": "upload",
+      "families": ["esp32"],
+      "patterns": ["Wrong boot mode detected"],
+      "explanation": "GPIO0 or another strapping pin was held at the wrong level when the board powered up. A button, sensor or wiring on GPIO0/2/5/12/15 can cause this, or the BOOT button is stuck.",
+      "fixes": [
+        "Remove components from GPIO0, GPIO2, GPIO5, GPIO12 and GPIO15 while uploading.",
+        "Press EN (reset) once to leave download mode.",
+        "Check that the BOOT button is not physically stuck."
+      ]
+    },
+    {
+      "id": "esp32-md5",
+      "title": "Flash verification failed (MD5 mismatch)",
+      "severity": "critical",
+      "category": "upload",
+      "families": ["esp32"],
+      "patterns": ["MD5 of file does not match", "MD5 of data does not match"],
+      "explanation": "Data read back from flash did not match what was written. Usually a power/cable problem during upload, a failing flash chip, or the serial connection dropping bytes.",
+      "fixes": [
+        "Use a good short USB cable and a stable USB port.",
+        "Lower the upload speed to 115200.",
+        "Erase the flash and upload again.",
+        "If it keeps happening on every upload, the board's flash may be damaged."
+      ]
+    },
+    {
+      "id": "esp32-cache-isr",
+      "title": "Crash because an interrupt used flash memory",
+      "severity": "critical",
+      "category": "crash",
+      "families": ["esp32"],
+      "patterns": ["Cache disabled but cached memory region accessed"],
+      "explanation": "An interrupt service routine ran code from flash while the flash cache was disabled. ISR code and the functions it calls must live in IRAM.",
+      "fixes": [
+        "Mark the ISR with IRAM_ATTR and keep it minimal.",
+        "Do not call Serial, String, delay() or most library functions inside an ISR.",
+        "Set a flag in the ISR and handle the work in loop()."
+      ]
+    },
+    {
+      "id": "esp32-stack",
+      "title": "ESP32 stack overflow",
+      "severity": "critical",
+      "category": "crash",
+      "families": ["esp32"],
+      "patterns": ["Stack canary watchpoint triggered", "Stack smashing detected"],
+      "explanation": "A function used more stack than its task had: deep recursion, a huge local array, or a large object created on the stack.",
+      "fixes": [
+        "Replace recursion with a loop.",
+        "Move large buffers to global/static memory or the heap.",
+        "Increase the task stack size when creating tasks (xTaskCreate stack parameter)."
+      ]
+    },
+    {
+      "id": "esp32-flash-read",
+      "title": "ESP32 flash read error",
+      "severity": "critical",
+      "category": "upload",
+      "families": ["esp32"],
+      "patterns": ["Flash read err", "flash read err"],
+      "explanation": "The chip cannot read its flash correctly. Wrong flash size/mode settings, a corrupted image, or a damaged flash chip.",
+      "fixes": [
+        "Set the correct Flash Size and Flash Mode in the Tools menu.",
+        "Erase flash and upload again.",
+        "If the error persists with the correct settings, the board's flash is likely damaged."
+      ]
+    },
+    {
+      "id": "esp32-psram",
+      "title": "PSRAM not detected",
+      "severity": "warning",
+      "category": "upload",
+      "families": ["esp32"],
+      "patterns": ["Failed to initialize PSRAM", "PSRAM not found", "re:PSRAM.*(not found|failed)"],
+      "explanation": "The sketch was built with PSRAM enabled but this board has no PSRAM (or a different size). This is a board-setting mismatch, not broken hardware.",
+      "fixes": [
+        "Disable PSRAM in Tools > PSRAM (or choose the correct board variant).",
+        "Use a camera/audio example only on a board that really has PSRAM."
+      ]
+    },
+    {
+      "id": "esp8266-wdt",
+      "title": "ESP8266 watchdog reset",
+      "severity": "warning",
+      "category": "crash",
+      "families": ["esp8266"],
+      "patterns": ["Soft WDT reset", "wdt reset", "rst cause:4"],
+      "explanation": "A loop blocked the ESP8266 for too long without feeding the watchdog. Typical causes: while loops waiting for a sensor, long delays, or a blocking network call.",
+      "fixes": [
+        "Call delay(0) or yield() inside long loops.",
+        "Avoid while() loops that wait for sensor data.",
+        "Keep loop() short and use millis() for timing."
+      ]
+    },
+    {
+      "id": "esp8266-exception",
+      "title": "ESP8266 fatal exception",
+      "severity": "critical",
+      "category": "crash",
+      "families": ["esp8266"],
+      "patterns": ["Fatal exception", "re:Exception \\(\\d+\\)", "epc1="],
+      "explanation": "The ESP8266 firmware crashed. Exception 28 is a bad memory access (often a null pointer or a String running out of heap), exception 3 is a stack overflow, and exception 9 is an unaligned memory access.",
+      "fixes": [
+        "Print free heap with ESP.getFreeHeap() and watch it drop.",
+        "Check every pointer/object before using it.",
+        "Avoid large String concatenation in loop().",
+        "Update the ESP8266 board package to a recent version."
+      ]
+    },
+    {
+      "id": "esp8266-boot-banner",
+      "title": "ESP8266 boot log detected",
+      "severity": "info",
+      "category": "serial",
+      "families": ["esp8266"],
+      "patterns": ["re:rst cause:\\d", "ets Jan"],
+      "explanation": "The ESP8266 prints its boot reason at 74880 baud. Seeing this line mixed with normal 115200 output means the board is resetting or was reset.",
+      "fixes": [
+        "rst cause:2 = external reset (reset button or upload), rst cause:4 = watchdog, which points at blocking code.",
+        "Open the monitor at 74880 baud to read boot messages clearly."
+      ]
+    },
+    {
+      "id": "avr-not-in-sync",
+      "title": "Arduino not in sync (upload failed)",
+      "severity": "critical",
+      "category": "upload",
+      "families": ["avr"],
+      "patterns": ["not in sync", "stk500_getsync"],
+      "explanation": "The IDE could not talk to the bootloader. Most often: the wrong board is selected, a component is connected to pins 0/1, the bootloader is missing, or another program is holding the port.",
+      "fixes": [
+        "Select the exact board (Uno vs Nano vs Mega) in Tools > Board.",
+        "Disconnect anything wired to D0/D1 (RX/TX) during upload.",
+        "Close the Serial Monitor and any other serial program before uploading.",
+        "For Nano clones, try Tools > Processor > ATmega328P (Old Bootloader)."
+      ]
+    },
+    {
+      "id": "avr-programmer-not-responding",
+      "title": "Programmer not responding",
+      "severity": "critical",
+      "category": "upload",
+      "families": ["avr"],
+      "patterns": ["programmer is not responding", "stk500_recv", "stk500_2_ReceiveMessage"],
+      "explanation": "avrdude sent data but got no reply. The board is not really connected to the selected port, the cable is power-only, or the ATmega is not running (bad crystal/bootloader).",
+      "fixes": [
+        "Check Tools > Port and choose the COM port that appears when you plug the board in.",
+        "Try another USB cable known to carry data.",
+        "Press the reset button right before the IDE says 'Uploading'.",
+        "If it still fails, run the loopback test to check the USB-serial chip."
+      ]
+    },
+    {
+      "id": "nano-old-bootloader",
+      "title": "Nano clone with the old bootloader",
+      "severity": "warning",
+      "category": "upload",
+      "families": ["avr"],
+      "patterns": ["stk500_getsync() attempt 10"],
+      "explanation": "Many Nano clones ship with an old bootloader that the default 'ATmega328P' processor setting cannot talk to.",
+      "fixes": [
+        "Tools > Processor > ATmega328P (Old Bootloader), then upload again."
+      ]
+    },
+    {
+      "id": "port-busy",
+      "title": "Serial port is busy or missing",
+      "severity": "critical",
+      "category": "connection",
+      "patterns": ["can't open device", "Access is denied", "could not open port", "PermissionError", "SerialException", "Resource busy", "Failed to open serial port", "Error opening serial port", "re:COM\\d+ .*not found", "The selected serial port"],
+      "explanation": "Another program already owns the COM port, or the port disappeared. The Arduino Serial Monitor, a second IDE window, PuTTY, or a Python script can hold it open.",
+      "fixes": [
+        "Close the Serial Monitor (and Phobos's Serial tab) before uploading.",
+        "Unplug and replug the board, then select the new COM port.",
+        "Close other Arduino IDE windows, PuTTY, XAMPP or Python scripts using the port.",
+        "On Windows, check Device Manager for a warning icon next to the port."
+      ]
+    },
+    {
+      "id": "avr-signature",
+      "title": "Wrong device signature",
+      "severity": "critical",
+      "category": "upload",
+      "families": ["avr"],
+      "patterns": ["device signature = 0x000000", "Invalid device signature", "expected signature"],
+      "explanation": "avrdude read an invalid chip signature. Either the wrong board/MCU is selected, or the ATmega is not responding because of a missing bootloader, bad crystal, or damaged chip.",
+      "fixes": [
+        "Confirm the board selection matches the physical board (Uno = ATmega328P, Mega = ATmega2560).",
+        "If you have another Arduino, use it as an ISP programmer to burn the bootloader (Tools > Burn Bootloader).",
+        "A signature of 0x000000 after a correct selection often means the MCU is damaged or has no clock."
+      ]
+    },
+    {
+      "id": "avr-verify",
+      "title": "Upload verification failed",
+      "severity": "warning",
+      "category": "upload",
+      "families": ["avr"],
+      "patterns": ["verification error", "content mismatch", "verification failed"],
+      "explanation": "The sketch was written but read back differently. This happens with unstable USB connections, noise on the serial lines, or a worn bootloader.",
+      "fixes": [
+        "Try a different USB cable/port.",
+        "Disconnect components from D0/D1 and reset before uploading.",
+        "Burn the bootloader if it happens on every upload."
+      ]
+    },
+    {
+      "id": "no-upload-port",
+      "title": "No upload port selected",
+      "severity": "warning",
+      "category": "upload",
+      "patterns": ["No upload port", "no port selected", "Please select a port", "No serial port found"],
+      "explanation": "The IDE has no COM port selected, so it does not know where to send the sketch.",
+      "fixes": [
+        "Tools > Port > select the COM port of your board.",
+        "If no port is listed, install the CH340/CP210x driver or replace the USB cable."
+      ]
+    },
+    {
+      "id": "avr-low-memory",
+      "title": "Low SRAM warning",
+      "severity": "warning",
+      "category": "memory",
+      "families": ["avr"],
+      "patterns": ["low memory available", "Low memory available"],
+      "explanation": "The sketch uses most of the ATmega's 2 KB SRAM. At runtime the stack and String operations will overwrite data, causing random resets or garbage output.",
+      "fixes": [
+        "Use the F() macro for constant strings: Serial.println(F(\"text\")).",
+        "Move constant arrays to PROGMEM.",
+        "Avoid String; use char arrays with snprintf.",
+        "Reduce buffer sizes and remove unused libraries."
+      ]
+    },
+    {
+      "id": "avr-flash-full",
+      "title": "Sketch does not fit in flash",
+      "severity": "critical",
+      "category": "memory",
+      "families": ["avr"],
+      "patterns": ["Sketch too big", "text section exceeds", "not enough memory"],
+      "explanation": "The compiled sketch is larger than the board's flash memory.",
+      "fixes": [
+        "Remove unused libraries and Serial debug strings (use F() macro).",
+        "Choose a smaller library variant (e.g. Adafruit TinyUSB instead of the full core).",
+        "Move to a board with more flash (ESP32, Mega, RP2040)."
+      ]
+    },
+    {
+      "id": "compile-missing-type",
+      "title": "Compile error: type or library not found",
+      "severity": "critical",
+      "category": "library",
+      "patterns": ["does not name a type", "was not declared in this scope"],
+      "explanation": "The compiler does not know a name used in the sketch. Usually the library is not installed, the #include line is missing, or the object/variable is spelled differently or declared after use.",
+      "fixes": [
+        "Install the library with Library Manager, then check the exact #include line.",
+        "Restart the Arduino IDE after installing a library.",
+        "Check spelling and that the variable is declared before it is used.",
+        "Look at the first error only: later errors are often a cascade."
+      ]
+    },
+    {
+      "id": "compile-missing-file",
+      "title": "Compile error: header file not found",
+      "severity": "critical",
+      "category": "library",
+      "patterns": ["No such file or directory", "fatal error:", "cannot open source file"],
+      "explanation": "An #include points at a library that is not installed, or at a local file that does not exist / is in the wrong folder.",
+      "fixes": [
+        "Install the library named in the #include line.",
+        "Local files must sit in the sketch folder next to the .ino file.",
+        "Match the include name exactly, including upper/lower case."
+      ]
+    },
+    {
+      "id": "compile-ram-overflow",
+      "title": "Out of RAM / IRAM at compile time",
+      "severity": "critical",
+      "category": "memory",
+      "patterns": ["iram1_0_seg", "overflowed by", "DRAM segment", "region .* overflowed", "section .* will not fit"],
+      "explanation": "The build needs more RAM/IRAM than the chip has. This usually comes from big global buffers, large lookup tables, or pulling in heavy libraries.",
+      "fixes": [
+        "Move constant tables to PROGMEM or flash.",
+        "Reduce buffer sizes (audio, camera, display buffers).",
+        "Use a smaller library or disable unused features in the board menu.",
+        "Choose a board variant with more RAM."
+      ]
+    },
+    {
+      "id": "compile-exit-status",
+      "title": "Compile error (exit status 1)",
+      "severity": "warning",
+      "category": "library",
+      "patterns": ["exit status 1"],
+      "explanation": "Arduino stopped the build. The useful error is printed above this line; 'exit status 1' is only the summary.",
+      "fixes": [
+        "Scroll up to the first red error and fix that one first.",
+        "Copy the first error line into Phobos again if the cause is unclear."
+      ]
+    },
+    {
+      "id": "compile-multiple-libs",
+      "title": "Multiple conflicting libraries found",
+      "severity": "warning",
+      "category": "library",
+      "patterns": ["Multiple libraries were found"],
+      "explanation": "More than one installed library provides the same header. The IDE picked one, often the wrong version.",
+      "fixes": [
+        "Remove the duplicate library folders from the libraries folder.",
+        "If using PlatformIO, pin the exact library version in platformio.ini.",
+        "Prefer the library recommended by the sensor tutorial."
+      ]
+    },
+    {
+      "id": "compile-platform-missing",
+      "title": "Board core not installed",
+      "severity": "critical",
+      "category": "library",
+      "patterns": ["Platform .* not installed", "platform not installed", "Error: Platform", "Please install"],
+      "explanation": "The board package (ESP32, ESP8266, RP2040...) is missing from the IDE, so the tools for that chip are not available.",
+      "fixes": [
+        "Open Boards Manager and install the core for your board (esp32 by Espressif, esp8266 by ESP8266 Community, rp2040 by Earle Philhower).",
+        "After installing, select the board again in Tools > Board."
+      ]
+    },
+    {
+      "id": "compile-fqbn",
+      "title": "Board definition not found",
+      "severity": "critical",
+      "category": "library",
+      "patterns": ["Invalid FQBN", "Unknown FQBN", "board .* not found", "Error: Invalid board"],
+      "explanation": "The selected board name does not match an installed core. This is a Tools > Board mismatch.",
+      "fixes": [
+        "Select the board again from Tools > Board after installing its core.",
+        "For command-line builds, check the fqbn spelling (for example esp32:esp32:esp32)."
+      ]
+    },
+    {
+      "id": "compile-undefined-reference",
+      "title": "Linker error: undefined reference",
+      "severity": "critical",
+      "category": "library",
+      "patterns": ["undefined reference to"],
+      "explanation": "The project calls a function that was declared but never compiled in. Usually a library is missing, the wrong library version is installed, or the library does not support this board.",
+      "fixes": [
+        "Install the library that provides the missing function.",
+        "Make sure every .cpp/.c file of the library is in the sketch folder if it is a manual copy.",
+        "Check that the library supports your board (ESP32 vs AVR)."
+      ]
+    },
+    {
+      "id": "compile-redefinition",
+      "title": "Compile error: redefinition",
+      "severity": "warning",
+      "category": "library",
+      "patterns": ["redefinition of", "multiple definition of"],
+      "explanation": "The same function or variable is defined twice, often because a .cpp file was included instead of a header, or two tabs define the same helper.",
+      "fixes": [
+        "Define the symbol once; use extern in headers.",
+        "Do not #include .cpp files.",
+        "Rename or remove the duplicate function."
+      ]
+    },
+    {
+      "id": "compile-syntax",
+      "title": "C++ syntax error",
+      "severity": "warning",
+      "category": "library",
+      "patterns": ["expected ';'", "expected ')'", "expected '}'", "stray '\\"],
+      "explanation": "A punctuation error stops the build. The line number in the error is where the compiler noticed, which can be a few lines after the real mistake.",
+      "fixes": [
+        "Look for a missing semicolon, brace or parenthesis just above the reported line.",
+        "Check that every { has a matching }.",
+        "Comment out the last change to see if the error disappears."
+      ]
+    },
+    {
+      "id": "dht-read-fail",
+      "title": "DHT sensor returns NaN / read failure",
+      "severity": "warning",
+      "category": "wiring",
+      "patterns": ["Failed to read from DHT", "DHT sensor", "Read error", "NaN"],
+      "explanation": "The library got no valid response from the sensor. Common causes: missing pull-up, wrong data pin in the constructor, 3.3V supply on a 5V-only module, or reading faster than once every 2 seconds.",
+      "fixes": [
+        "Add a 4.7k-10k pull-up from DATA to VCC.",
+        "Check that the pin number in DHT(...) matches the wiring.",
+        "Wait at least 2 seconds between reads.",
+        "Power VCC from 3V3 (ESP32) or 5V (Uno) and share GND."
+      ]
+    },
+    {
+      "id": "bmp280-fail",
+      "title": "BMP280 not detected",
+      "severity": "warning",
+      "category": "wiring",
+      "patterns": ["Could not find a valid BMP280", "Failed to find BMP280", "BMP280.*not found"],
+      "explanation": "The I2C device did not answer. Check SDA/SCL, power, and the address jumper (0x76 vs 0x77).",
+      "fixes": [
+        "Run an I2C scanner and confirm the address (0x76 or 0x77).",
+        "Swap SDA/SCL if the scanner finds nothing.",
+        "Check VCC is 3.3V on a bare sensor module.",
+        "Share GND between the sensor and the board."
+      ]
+    },
+    {
+      "id": "mpu6050-fail",
+      "title": "MPU6050 not detected",
+      "severity": "warning",
+      "category": "wiring",
+      "patterns": ["MPU6050 connection failed", "Failed to find MPU6050", "MPU6050.*not found"],
+      "explanation": "No answer on the I2C bus. Usually wiring, a missing common ground, or an address clash with another 0x68 device such as a DS3231 RTC.",
+      "fixes": [
+        "Run an I2C scanner at 0x68 and 0x69.",
+        "Disconnect other I2C devices to rule out address clashes.",
+        "Check SDA/SCL and 3.3V/5V compatibility.",
+        "Add delay(100) before the first read on some clones."
+      ]
+    },
+    {
+      "id": "oled-fail",
+      "title": "OLED display allocation / init failed",
+      "severity": "warning",
+      "category": "wiring",
+      "patterns": ["SSD1306 allocation failed", "SSD1306.*failed", "oled.*not found"],
+      "explanation": "The I2C display did not initialise. The address is usually 0x3C, sometimes 0x3D. A missing display.display() call also leaves the screen black after a successful init.",
+      "fixes": [
+        "Run an I2C scanner and use the address it reports.",
+        "Check SDA/SCL and 3.3V power.",
+        "Call display.display() after drawing.",
+        "Install Adafruit GFX as well as Adafruit SSD1306."
+      ]
+    },
+    {
+      "id": "sd-fail",
+      "title": "SD card initialization failed",
+      "severity": "warning",
+      "category": "wiring",
+      "patterns": ["SD card initialization failed", "Card Mount Failed", "SD.begin", "initialization failed"],
+      "explanation": "The card did not mount. Common causes: exFAT formatting, a loose card, the wrong CS pin, or long SPI wires.",
+      "fixes": [
+        "Format the card as FAT32 (use the official SD Card Formatter).",
+        "Check the CS pin passed to SD.begin().",
+        "Use short wires and a 3.3V supply for the card module.",
+        "Try a smaller card (32 GB or less)."
+      ]
+    },
+    {
+      "id": "rc522-fail",
+      "title": "RC522 RFID reader not responding",
+      "severity": "warning",
+      "category": "wiring",
+      "patterns": ["Communication failure", "Firmware Version: 0x0", "MFRC522", "is the MFRC522 properly connected"],
+      "explanation": "SPI communication failed. The RC522 is a 3.3V-only board, so 5V power or 5V logic can damage it. Wrong SS pin, swapped MISO/MOSI, or loose wires also cause this.",
+      "fixes": [
+        "Power the RC522 from 3.3V only.",
+        "On a 5V Arduino use level shifters on SCK/MOSI/SS.",
+        "Check the SS (SDA) pin in the constructor matches the wiring.",
+        "Verify MOSI/MISO are not swapped."
+      ]
+    },
+    {
+      "id": "nrf-fail",
+      "title": "nRF24L01 radio not responding",
+      "severity": "warning",
+      "category": "wiring",
+      "patterns": ["Radio hardware is not responding", "RF24.*not responding", "nRF24"],
+      "explanation": "The radio did not answer over SPI. These modules are 3.3V only and very sensitive to power dips; most failures are the power supply or missing capacitor.",
+      "fixes": [
+        "Add a 10-100uF capacitor directly across VCC and GND on the module.",
+        "Power from a stable 3.3V supply, never 5V.",
+        "Check CE/CSN pins in the sketch match the wiring.",
+        "Lower the SPI speed and shorten the wires."
+      ]
+    },
+    {
+      "id": "i2c-no-device",
+      "title": "I2C device does not respond",
+      "severity": "warning",
+      "category": "wiring",
+      "patterns": ["does not respond", "No I2C devices found", "I2C.*not found", "Failed to find device"],
+      "explanation": "The I2C bus is silent. SDA/SCL swapped, missing pull-ups, no power, no common ground, or a wrong address are the usual reasons.",
+      "fixes": [
+        "Run an I2C scanner and confirm the address.",
+        "Swap SDA and SCL.",
+        "Check 3.3V/5V on the module and share GND.",
+        "Most modules include 4.7k pull-ups; a bare chip needs them added."
+      ]
+    },
+    {
+      "id": "usb-not-recognized",
+      "title": "Windows does not recognise the USB device",
+      "severity": "critical",
+      "category": "driver",
+      "patterns": ["device descriptor request failed", "Unknown USB Device", "Device not recognized", "not recognized", "Code 43"],
+      "explanation": "The USB-serial chip is not enumerating. The cable may be charge-only, the port or hub may be failing, or the driver is missing/corrupted.",
+      "fixes": [
+        "Try a different USB cable known to transfer data.",
+        "Connect directly to the laptop, not through a hub.",
+        "Install the CH340 or CP210x driver (check Device Manager for the chip name).",
+        "Try another USB port, preferably USB 2.0."
+      ]
+    },
+    {
+      "id": "driver-code-10",
+      "title": "USB driver failed to start (Code 10)",
+      "severity": "critical",
+      "category": "driver",
+      "patterns": ["Code 10", "This device cannot start", "device cannot start"],
+      "explanation": "Windows found the device but the driver could not start. Usually an incomplete CH340/CP210x install, or a driver conflict after a Windows update.",
+      "fixes": [
+        "Uninstall the device in Device Manager (tick 'delete driver'), then replug.",
+        "Install the latest CH340 or CP210x driver from the vendor.",
+        "Try another USB port and cable."
+      ]
+    },
+    {
+      "id": "generic-upload-fatal",
+      "title": "Uploader stopped with a fatal error",
+      "severity": "warning",
+      "category": "upload",
+      "patterns": ["A fatal error occurred"],
+      "explanation": "esptool/avrdude hit an error it could not recover from. The specific message on the next line says why.",
+      "fixes": [
+        "Read the line after 'A fatal error occurred' for the real cause.",
+        "Check the selected port and board.",
+        "Hold BOOT (ESP32) or press reset (AVR) and upload again."
+      ]
+    },
+    {
+      "id": "wifi-connect-fail",
+      "title": "Wi-Fi connection failed",
+      "severity": "warning",
+      "category": "runtime",
+      "patterns": ["WL_CONNECT_FAILED", "Failed to connect to WiFi", "re:WiFi.*connection failed", "wifi:failed"],
+      "explanation": "The sketch could not join the network. Wrong SSID/password, a 5 GHz-only router (ESP32/ESP8266 are 2.4 GHz only), or too many reconnect attempts.",
+      "fixes": [
+        "Check the SSID and password, including case.",
+        "Use a 2.4 GHz network (5 GHz is not supported).",
+        "Move closer to the router and print the Wi-Fi status code.",
+        "Keep the antenna area clear of metal and the USB cable."
+      ]
+    }
+  ]
+}
