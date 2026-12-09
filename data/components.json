@@ -1,0 +1,679 @@
+{
+  "categories": ["Sensor", "Input", "Display", "Actuator", "Communication", "Storage"],
+  "components": [
+    {
+      "id": "dht22",
+      "name": "DHT22 / AM2302 temperature + humidity",
+      "category": "Sensor",
+      "interface": "Digital, single-wire (NOT OneWire)",
+      "voltage": [3.3, 5.5],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.5]},
+        {"name": "DATA", "type": "digital", "direction": "bidir"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "pullup": "4.7k-10k resistor from DATA to VCC",
+      "libraries": [
+        {"name": "DHT sensor library", "author": "Adafruit"},
+        {"name": "Adafruit Unified Sensor", "author": "Adafruit", "note": "required dependency of the DHT library"}
+      ],
+      "lib_deps": ["adafruit/DHT sensor library", "adafruit/Adafruit Unified Sensor"],
+      "mistakes": [
+        "Reading faster than once every 2 seconds returns NaN",
+        "Using DHT11 as the sensor type for a DHT22 (or the reverse) gives wrong values",
+        "No pull-up resistor: works on a short breadboard wire, then fails on longer wires",
+        "Powering VCC from a GPIO pin instead of 3V3/5V"
+      ],
+      "notes": ["Prefer 3.3V power on ESP32 boards.", "Keep wires under about 1 m for stable readings."]
+    },
+    {
+      "id": "dht11",
+      "name": "DHT11 temperature + humidity",
+      "category": "Sensor",
+      "interface": "Digital, single-wire (NOT OneWire)",
+      "voltage": [3.3, 5.5],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.5]},
+        {"name": "DATA", "type": "digital", "direction": "bidir"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "pullup": "4.7k-10k resistor from DATA to VCC (most module boards include it)",
+      "libraries": [
+        {"name": "DHT sensor library", "author": "Adafruit"},
+        {"name": "Adafruit Unified Sensor", "author": "Adafruit"}
+      ],
+      "lib_deps": ["adafruit/DHT sensor library", "adafruit/Adafruit Unified Sensor"],
+      "mistakes": [
+        "Expecting DHT22 accuracy: DHT11 is +-2 C and 1 Hz max",
+        "Using DHT11 as the sensor type for a DHT22 (or the reverse)",
+        "Missing pull-up resistor on the bare 4-pin sensor",
+        "Reading every loop iteration, which returns NaN"
+      ],
+      "notes": ["Cheap but slow: read once every 2 seconds."]
+    },
+    {
+      "id": "ds18b20",
+      "name": "DS18B20 waterproof temperature probe",
+      "category": "Sensor",
+      "interface": "1-Wire (OneWire bus)",
+      "voltage": [3.0, 5.5],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.0, 5.5]},
+        {"name": "DQ", "type": "digital", "direction": "bidir"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "pullup": "4.7k resistor from DQ to VCC",
+      "libraries": [
+        {"name": "OneWire", "author": "Paul Stoffregen"},
+        {"name": "DallasTemperature", "author": "Miles Burton"}
+      ],
+      "lib_deps": ["paulstoffregen/OneWire", "milesburton/DallasTemperature"],
+      "mistakes": [
+        "Missing 4.7k pull-up: scanner finds no devices (-127 C readings)",
+        "Using the DHT library instead of OneWire + DallasTemperature",
+        "Wiring the probe backwards (red=VCC, black=GND, yellow=DATA)",
+        "Clones with wrong ROM family codes"
+      ],
+      "notes": ["Multiple probes can share the same DATA pin."]
+    },
+    {
+      "id": "bmp280",
+      "name": "BMP280 pressure + temperature",
+      "category": "Sensor",
+      "interface": "I2C (or SPI)",
+      "voltage": [3.3, 5.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.0]},
+        {"name": "SDA", "type": "i2c_sda", "direction": "bidir"},
+        {"name": "SCL", "type": "i2c_scl", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "i2c_address": "0x76 (SDO low) or 0x77 (SDO high)",
+      "libraries": [
+        {"name": "Adafruit BMP280 Library", "author": "Adafruit"},
+        {"name": "Adafruit Unified Sensor", "author": "Adafruit"}
+      ],
+      "lib_deps": ["adafruit/Adafruit BMP280 Library", "adafruit/Adafruit Unified Sensor"],
+      "mistakes": [
+        "Bare 3.3V module fed with 5V and destroyed",
+        "Wrong address after moving the SDO jumper (0x76 vs 0x77)",
+        "SDA/SCL swapped",
+        "Missing common GND between sensor and board"
+      ],
+      "notes": ["I2C needs only 4 wires and can share the bus with other I2C sensors."]
+    },
+    {
+      "id": "mpu6050",
+      "name": "MPU6050 accelerometer + gyroscope",
+      "category": "Sensor",
+      "interface": "I2C",
+      "voltage": [3.3, 5.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.0]},
+        {"name": "SDA", "type": "i2c_sda", "direction": "bidir"},
+        {"name": "SCL", "type": "i2c_scl", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "i2c_address": "0x68 (AD0 low) or 0x69 (AD0 high)",
+      "libraries": [
+        {"name": "Adafruit MPU6050", "author": "Adafruit"},
+        {"name": "Adafruit Unified Sensor", "author": "Adafruit"},
+        {"name": "Adafruit BusIO", "author": "Adafruit", "note": "required dependency"}
+      ],
+      "lib_deps": ["adafruit/Adafruit MPU6050", "adafruit/Adafruit Unified Sensor", "adafruit/Adafruit BusIO"],
+      "mistakes": [
+        "Address clash with a DS3231 RTC (both default to 0x68)",
+        "5V on a bare 3.3V MPU6050 chip",
+        "Expecting stable angles without a filter (raw gyro drifts)",
+        "SDA/SCL swapped or no common ground"
+      ],
+      "notes": ["Use the AD0 pin to move to 0x69 when sharing the bus with an RTC."]
+    },
+    {
+      "id": "ds3231",
+      "name": "DS3231 real-time clock",
+      "category": "Sensor",
+      "interface": "I2C",
+      "voltage": [3.3, 5.5],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.5]},
+        {"name": "SDA", "type": "i2c_sda", "direction": "bidir"},
+        {"name": "SCL", "type": "i2c_scl", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "i2c_address": "0x68 (fixed)",
+      "libraries": [
+        {"name": "RTClib", "author": "Adafruit"}
+      ],
+      "lib_deps": ["adafruit/RTClib"],
+      "mistakes": [
+        "Address clash with MPU6050 (both 0x68)",
+        "Dead CR2032 backup battery: time resets on power loss",
+        "Forgetting to set the time once (rtc.adjust)",
+        "Charging circuit on some modules overheats a non-rechargeable cell"
+      ],
+      "notes": ["The time keeps running on the coin cell when the board is off."]
+    },
+    {
+      "id": "hc-sr04",
+      "name": "HC-SR04 ultrasonic distance sensor",
+      "category": "Sensor",
+      "interface": "Digital trigger + echo",
+      "voltage": [4.8, 5.2],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [4.8, 5.2]},
+        {"name": "TRIG", "type": "digital", "direction": "out"},
+        {"name": "ECHO", "type": "digital", "direction": "in", "drives_5v": true},
+        {"name": "GND", "type": "ground"}
+      ],
+      "libraries": [
+        {"name": "NewPing", "author": "Tim Eckel"}
+      ],
+      "lib_deps": ["teckel12/NewPing"],
+      "mistakes": [
+        "Powering from 3.3V: it needs 5V and behaves randomly",
+        "ECHO outputs 5V into a 3.3V ESP32 pin without a divider",
+        "TRIG and ECHO swapped",
+        "Measuring closer than 2 cm (returns 0 or garbage)"
+      ],
+      "notes": ["On ESP32 use a 1k/2k divider or level shifter on ECHO.", "Keep the sensor perpendicular to a flat surface."]
+    },
+    {
+      "id": "pir",
+      "name": "HC-SR501 PIR motion sensor",
+      "category": "Sensor",
+      "interface": "Digital output",
+      "voltage": [4.5, 20.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [4.5, 20.0], "current_ma": 60},
+        {"name": "OUT", "type": "digital", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "libraries": [],
+      "lib_deps": [],
+      "mistakes": [
+        "Testing during the 30-60 second warm-up and thinking it is broken",
+        "Powering from 3.3V, which is below the regulator's minimum",
+        "Expecting instant triggering: retrigger jumper changes behaviour",
+        "Placing it near a heater or air vent, causing false triggers"
+      ],
+      "notes": ["Output is 3.3V logic, safe for ESP32.", "Adjust sensitivity and delay potentiometers with a small screwdriver."]
+    },
+    {
+      "id": "soil-moisture",
+      "name": "Capacitive soil moisture sensor",
+      "category": "Sensor",
+      "interface": "Analog output",
+      "voltage": [3.3, 5.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.0], "current_ma": 5},
+        {"name": "AOUT", "type": "analog", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "libraries": [],
+      "lib_deps": [],
+      "mistakes": [
+        "Expecting 0-100% values: the output is a raw ADC number, calibrate it",
+        "Leaving the probe powered 24/7 (it corrodes faster)",
+        "Using the digital output pot instead of the analog output",
+        "ESP32 ADC is non-linear near 0 V and 3.3 V"
+      ],
+      "notes": ["Power from 3.3V on ESP32 so AOUT never exceeds the ADC range.", "Calibrate dry-air and cup-of-water values."]
+    },
+    {
+      "id": "mq2",
+      "name": "MQ-2 smoke / gas sensor",
+      "category": "Sensor",
+      "interface": "Analog output",
+      "voltage": [5.0, 5.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [5.0, 5.0], "current_ma": 160},
+        {"name": "AOUT", "type": "analog", "direction": "in", "drives_5v": true},
+        {"name": "GND", "type": "ground"}
+      ],
+      "libraries": [],
+      "lib_deps": [],
+      "mistakes": [
+        "Testing without a 24-48 hour burn-in (readings drift)",
+        "AOUT can reach 5V: use a divider on a 3.3V board",
+        "Powering the heater from 3.3V: it will not get hot enough",
+        "Judging gas concentration in ppm from raw ADC values"
+      ],
+      "notes": ["The heater draws about 150 mA continuously.", "AOUT must be divided down for ESP32 (3.3V ADC max)."]
+    },
+    {
+      "id": "ldr",
+      "name": "LDR light sensor module",
+      "category": "Sensor",
+      "interface": "Analog + digital output",
+      "voltage": [3.3, 5.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.0]},
+        {"name": "AO", "type": "analog", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "libraries": [],
+      "lib_deps": [],
+      "mistakes": [
+        "Using the digital DO output and wondering why values are only 0/1",
+        "Comparator threshold potentiometer set to the wrong point",
+        "No common ground with the board"
+      ],
+      "notes": ["AO gives a continuous value; DO is a comparator trip point."]
+    },
+    {
+      "id": "ir-receiver",
+      "name": "VS1838B IR receiver",
+      "category": "Sensor",
+      "interface": "Digital output (38 kHz IR)",
+      "voltage": [3.3, 5.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.0]},
+        {"name": "OUT", "type": "digital", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "libraries": [
+        {"name": "IRremote", "author": "Armin Joachimsmeyer"}
+      ],
+      "lib_deps": ["z3t0/IRremote"],
+      "mistakes": [
+        "Using an old IRremote version with a different API",
+        "Wrong remote protocol or unknown 38 kHz remote",
+        "Direct sunlight or fluorescent lamps flooding the receiver",
+        "Receiver wired backwards (it has a bulge on the front)"
+      ],
+      "notes": ["IRremote 3.x uses decode() and results.value, older examples do not compile."]
+    },
+    {
+      "id": "button",
+      "name": "Push button",
+      "category": "Input",
+      "interface": "Digital input",
+      "voltage": [3.3, 5.0],
+      "signals": [
+        {"name": "SIG", "type": "digital", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "libraries": [
+        {"name": "Bounce2", "author": "Thomas O Fredericks", "note": "optional, for debouncing"}
+      ],
+      "lib_deps": ["thomasfredericks/Bounce2"],
+      "mistakes": [
+        "No pull-up: the pin floats and reads random 0/1 (use INPUT_PULLUP)",
+        "Button wired between the pin and VCC while INPUT_PULLUP is used",
+        "Contact bounce read as many presses",
+        "Using pin 0/1 on AVR boards (the USB serial port)"
+      ],
+      "notes": ["Wire one leg to the GPIO, the other leg to GND, then use INPUT_PULLUP and treat LOW as pressed."]
+    },
+    {
+      "id": "potentiometer",
+      "name": "10k potentiometer",
+      "category": "Input",
+      "interface": "Analog input",
+      "voltage": [3.3, 5.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.0]},
+        {"name": "WIPER", "type": "analog", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "libraries": [],
+      "lib_deps": [],
+      "mistakes": [
+        "Wiring the wiper to the wrong outer leg so turning does nothing",
+        "Feeding 5V into a 3.3V ESP32 ADC",
+        "Expecting a stable value without averaging (ADC noise)",
+        "Forgetting that ESP32 ADC has non-linear ends"
+      ],
+      "notes": ["Turn the shaft and print analogRead to confirm the range."]
+    },
+    {
+      "id": "rc522",
+      "name": "RC522 RFID reader",
+      "category": "Sensor",
+      "interface": "SPI",
+      "voltage": [3.3, 3.3],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 3.3], "current_ma": 30},
+        {"name": "SDA/SS", "type": "spi_cs", "direction": "out"},
+        {"name": "SCK", "type": "spi_sck", "direction": "out"},
+        {"name": "MOSI", "type": "spi_mosi", "direction": "out"},
+        {"name": "MISO", "type": "spi_miso", "direction": "in"},
+        {"name": "RST", "type": "digital", "direction": "out"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "not_5v_tolerant": true,
+      "libraries": [
+        {"name": "MFRC522", "author": "GithubCommunity"}
+      ],
+      "lib_deps": ["miguelbalboa/MFRC522"],
+      "mistakes": [
+        "Powering it from 5V: it is a 3.3V-only device and dies",
+        "Connecting 5V logic signals to it on an Uno without level shifting",
+        "Using the wrong SS pin in the sketch",
+        "Holding the card too far away (range is only 1-3 cm)"
+      ],
+      "notes": ["On a 5V Arduino use a proper 3.3V level shifter, not just a resistor divider, for SCK/MOSI/SS."]
+    },
+    {
+      "id": "nrf24l01",
+      "name": "nRF24L01+ radio module",
+      "category": "Communication",
+      "interface": "SPI",
+      "voltage": [3.0, 3.6],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.0, 3.6], "current_ma": 15},
+        {"name": "CE", "type": "digital", "direction": "out"},
+        {"name": "CSN", "type": "spi_cs", "direction": "out"},
+        {"name": "SCK", "type": "spi_sck", "direction": "out"},
+        {"name": "MOSI", "type": "spi_mosi", "direction": "out"},
+        {"name": "MISO", "type": "spi_miso", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "not_5v_tolerant": true,
+      "libraries": [
+        {"name": "RF24", "author": "TMRh20"}
+      ],
+      "lib_deps": ["tmrh20/RF24"],
+      "mistakes": [
+        "Using the high-power PA/LNA module without a 10uF capacitor across VCC/GND",
+        "Powering from 5V (destroys the module)",
+        "Expecting long range without an external antenna and clear channel",
+        "TX and RX using different channels or pipe addresses"
+      ],
+      "notes": ["A 10-100uF electrolytic capacitor right at the module pins fixes most random failures."]
+    },
+    {
+      "id": "sd-card",
+      "name": "MicroSD card module",
+      "category": "Storage",
+      "interface": "SPI",
+      "voltage": [3.3, 5.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.0], "current_ma": 100},
+        {"name": "CS", "type": "spi_cs", "direction": "out"},
+        {"name": "SCK", "type": "spi_sck", "direction": "out"},
+        {"name": "MOSI", "type": "spi_mosi", "direction": "out"},
+        {"name": "MISO", "type": "spi_miso", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "libraries": [
+        {"name": "SD", "author": "Arduino / ESP32 core", "builtin": true}
+      ],
+      "lib_deps": [],
+      "mistakes": [
+        "Card not formatted as FAT32 (exFAT cards fail)",
+        "Using 3V3 on a 5V-only module, or feeding 5V to a bare 3.3V card",
+        "Wrong CS pin in SD.begin()",
+        "Long jumper wires causing SPI errors at high speed"
+      ],
+      "notes": ["Use a 32 GB or smaller card formatted with the official SD Card Formatter."]
+    },
+    {
+      "id": "ssd1306",
+      "name": "SSD1306 128x64 OLED (I2C)",
+      "category": "Display",
+      "interface": "I2C",
+      "voltage": [3.3, 5.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.0]},
+        {"name": "SDA", "type": "i2c_sda", "direction": "bidir"},
+        {"name": "SCL", "type": "i2c_scl", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "i2c_address": "0x3C (or 0x3D)",
+      "libraries": [
+        {"name": "Adafruit SSD1306", "author": "Adafruit"},
+        {"name": "Adafruit GFX Library", "author": "Adafruit"}
+      ],
+      "lib_deps": ["adafruit/Adafruit SSD1306", "adafruit/Adafruit GFX Library"],
+      "mistakes": [
+        "Address 0x3C vs 0x3D not matching the constructor",
+        "Installing only SSD1306 and forgetting Adafruit GFX",
+        "Using the SPI constructor for an I2C module",
+        "Display stays black because display.display() is never called"
+      ],
+      "notes": ["Run an I2C scanner if the display stays black at a known-good address."]
+    },
+    {
+      "id": "lcd1602",
+      "name": "LCD1602 with I2C backpack",
+      "category": "Display",
+      "interface": "I2C",
+      "voltage": [4.5, 5.5],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [4.5, 5.5], "current_ma": 25},
+        {"name": "SDA", "type": "i2c_sda", "direction": "bidir"},
+        {"name": "SCL", "type": "i2c_scl", "direction": "in"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "i2c_address": "0x27 (PCF8574) or 0x3F (PCF8574A)",
+      "libraries": [
+        {"name": "LiquidCrystal I2C", "author": "Frank de Brabander"}
+      ],
+      "lib_deps": ["marcoschwartz/LiquidCrystal_I2C"],
+      "mistakes": [
+        "Wrong backpack address (0x27 vs 0x3F)",
+        "Backlight on but no text: contrast potentiometer needs turning",
+        "Using the parallel LiquidCrystal library instead of the I2C one",
+        "Powering a 5V LCD from 3.3V, giving a blank or dim screen"
+      ],
+      "notes": ["I2C backpack needs 5V on most modules.", "If the screen is blank, turn the blue contrast pot."]
+    },
+    {
+      "id": "servo-sg90",
+      "name": "SG90 / MG90S hobby servo",
+      "category": "Actuator",
+      "interface": "PWM signal + 5V power",
+      "voltage": [4.8, 6.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [4.8, 6.0], "current_ma": 700},
+        {"name": "SIG", "type": "pwm", "direction": "out"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "external": "5V 1-2A supply (do not power from the board 5V pin)",
+      "libraries": [
+        {"name": "Servo", "author": "Arduino built-in"},
+        {"name": "ESP32Servo", "author": "Kevin Harrington", "note": "required on ESP32"}
+      ],
+      "lib_deps": ["madhephaestus/ESP32Servo"],
+      "mistakes": [
+        "Powering from the board 5V pin: current spikes reset or damage the board",
+        "Using 3.3V: weak or jittery movement",
+        "No common ground between servo supply and board",
+        "Choosing a pin that is not PWM capable on AVR boards"
+      ],
+      "notes": ["Always share GND between the external 5V supply and the board.", "Add a 470-1000uF capacitor near the servo."]
+    },
+    {
+      "id": "relay-module",
+      "name": "5V relay module (1 channel)",
+      "category": "Actuator",
+      "interface": "Digital input, active LOW",
+      "voltage": [4.5, 5.5],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [4.5, 5.5], "current_ma": 70},
+        {"name": "IN", "type": "digital", "direction": "out"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "external": "5V supply recommended for the relay coil",
+      "libraries": [],
+      "lib_deps": [],
+      "mistakes": [
+        "Most modules are active LOW: LOW turns the relay on",
+        "Driving the coil from 3.3V: the relay may chatter or not click",
+        "No flyback diode on a bare relay coil",
+        "Touching the mains side: use a certified module and keep mains away from the breadboard"
+      ],
+      "notes": ["Never switch mains voltage on a breadboard.", "Listen for the click and watch the indicator LED."]
+    },
+    {
+      "id": "buzzer",
+      "name": "Buzzer (active or passive)",
+      "category": "Actuator",
+      "interface": "Digital (active) or PWM (passive)",
+      "voltage": [3.3, 5.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.0]},
+        {"name": "SIG", "type": "pwm", "direction": "out"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "libraries": [],
+      "lib_deps": [],
+      "mistakes": [
+        "Passive buzzer driven with digitalWrite: only a click is heard",
+        "Active buzzer driven with tone(): no change in pitch",
+        "Drawing more than a GPIO can supply (use a transistor for loud buzzers)",
+        "No series resistor on a bare 3.3V buzzer"
+      ],
+      "notes": ["Active buzzers beep on HIGH; passive buzzers need tone()/LEDC at the right frequency."]
+    },
+    {
+      "id": "ws2812",
+      "name": "WS2812B / NeoPixel LED strip",
+      "category": "Actuator",
+      "interface": "Digital data, 5V power",
+      "voltage": [4.5, 5.5],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [4.5, 5.5], "current_ma": 60},
+        {"name": "DIN", "type": "digital", "direction": "out"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "external": "5V supply sized for the number of LEDs (60 mA per LED at full white)",
+      "libraries": [
+        {"name": "FastLED", "author": "Daniel Garcia"},
+        {"name": "Adafruit NeoPixel", "author": "Adafruit"}
+      ],
+      "lib_deps": ["fastled/FastLED", "adafruit/Adafruit NeoPixel"],
+      "mistakes": [
+        "Powering a long strip from the board 5V pin (brownout or USB port shutdown)",
+        "3.3V data into a 5V strip: works sometimes, glitches at length",
+        "No common ground between strip supply and board",
+        "Forgetting the 330 ohm resistor on DIN and 1000uF capacitor on 5V"
+      ],
+      "notes": ["Use a level shifter (74HCT245) for reliable 3.3V to 5V data.", "Power the strip and the board from the same 5V supply ground."]
+    },
+    {
+      "id": "led",
+      "name": "LED + resistor",
+      "category": "Actuator",
+      "interface": "Digital output",
+      "voltage": [2.0, 5.0],
+      "signals": [
+        {"name": "ANODE", "type": "digital", "direction": "out"},
+        {"name": "CATHODE", "type": "ground"}
+      ],
+      "libraries": [],
+      "lib_deps": [],
+      "mistakes": [
+        "No series resistor: the LED or the GPIO driver dies",
+        "Reversed polarity (long leg = anode = +)",
+        "Using a pin that is input-only on ESP32 (34-39)",
+        "Expecting brightness changes with digitalWrite on a non-PWM pin"
+      ],
+      "notes": ["220-330 ohm for 3.3V, 220 ohm for 5V.", "Use analogWrite()/LEDC for dimming."]
+    },
+    {
+      "id": "hc05",
+      "name": "HC-05 / HC-06 Bluetooth module",
+      "category": "Communication",
+      "interface": "UART (default 9600 baud)",
+      "voltage": [3.6, 6.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.6, 6.0], "current_ma": 40},
+        {"name": "TXD", "type": "uart_rx", "direction": "in", "note": "module TX -> board RX (crossed)"},
+        {"name": "RXD", "type": "uart_tx", "direction": "out", "note": "module RX <- board TX, 3.3V logic only"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "libraries": [
+        {"name": "SoftwareSerial", "author": "Arduino built-in"},
+        {"name": "BluetoothSerial", "author": "ESP32 core", "builtin": true}
+      ],
+      "lib_deps": [],
+      "mistakes": [
+        "TX/TX and RX/RX connected instead of crossed",
+        "Driving RXD with a 5V Arduino TX without a divider",
+        "Using pins 0/1 on Arduino, which clashes with USB serial",
+        "Forgetting the module pairs at 1234/0000 and default 9600 baud"
+      ],
+      "notes": ["Level-shift the Arduino TX into RXD with a 1k/2k divider.", "HC-05 can switch to AT mode with the key button held at power-up."]
+    },
+    {
+      "id": "sim800l",
+      "name": "SIM800L GSM / GPRS module",
+      "category": "Communication",
+      "interface": "UART",
+      "voltage": [3.7, 4.2],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.7, 4.2], "current_ma": 2000},
+        {"name": "TXD", "type": "uart_rx", "direction": "in", "note": "module TX -> board RX"},
+        {"name": "RXD", "type": "uart_tx", "direction": "out", "note": "module RX <- board TX, 2.8V logic"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "external": "3.7-4.2V supply capable of 2A peaks (LiPo or buck converter, NOT the board)",
+      "not_5v_tolerant": true,
+      "libraries": [
+        {"name": "TinyGSM", "author": "Volodymyr Shymanskyy"}
+      ],
+      "lib_deps": ["vshymanskyy/TinyGSM"],
+      "mistakes": [
+        "Powering from the board 5V/3.3V pin: current spikes make it reset or die",
+        "Feeding 5V into VCC (absolute max is about 4.4V)",
+        "No antenna: network registration never succeeds",
+        "Ignoring the 2A peak current during transmission"
+      ],
+      "notes": ["Use a LiPo or a 4V buck converter with at least 2A.", "The onboard LED blinks once per second until the network is registered."]
+    },
+    {
+      "id": "stepper-uln2003",
+      "name": "28BYJ-48 stepper + ULN2003 driver",
+      "category": "Actuator",
+      "interface": "4 digital pins",
+      "voltage": [4.5, 5.5],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [4.5, 5.5], "current_ma": 240},
+        {"name": "IN1", "type": "digital", "direction": "out"},
+        {"name": "IN2", "type": "digital", "direction": "out"},
+        {"name": "IN3", "type": "digital", "direction": "out"},
+        {"name": "IN4", "type": "digital", "direction": "out"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "external": "5V supply recommended when driving mechanical load",
+      "libraries": [
+        {"name": "Stepper", "author": "Arduino built-in"}
+      ],
+      "lib_deps": [],
+      "mistakes": [
+        "Wrong IN1-IN4 order: the motor vibrates instead of turning",
+        "Powering the coil from the board 5V pin, causing resets",
+        "Stepping too fast for a 28BYJ-48 (max about 500-1000 steps/s)",
+        "Expecting high torque: the gearbox is slow and weak"
+      ],
+      "notes": ["Use the ULN2003 board's own power input when possible.", "28BYJ-48 is usually 2048 steps per revolution in half-step mode."]
+    },
+    {
+      "id": "gps-neo6m",
+      "name": "NEO-6M GPS module",
+      "category": "Communication",
+      "interface": "UART (default 9600 baud)",
+      "voltage": [3.3, 5.0],
+      "signals": [
+        {"name": "VCC", "type": "power", "voltage": [3.3, 5.0], "current_ma": 45},
+        {"name": "TXD", "type": "uart_rx", "direction": "in", "note": "GPS TX -> board RX"},
+        {"name": "RXD", "type": "uart_tx", "direction": "out", "note": "GPS RX <- board TX"},
+        {"name": "GND", "type": "ground"}
+      ],
+      "libraries": [
+        {"name": "TinyGPSPlus", "author": "Mikal Hart"}
+      ],
+      "lib_deps": ["mikalhart/TinyGPSPlus"],
+      "mistakes": [
+        "Testing indoors: no fix is normal without sky view",
+        "TX/RX not crossed",
+        "Expecting fast first fix (cold start can take 1-5 minutes)",
+        "Using a 3.3V-only module with 5V logic without checking the regulator"
+      ],
+      "notes": ["Place the antenna near a window or outdoors.", "Watch the PPS LED: it blinks once per second after a fix."]
+    }
+  ]
+}

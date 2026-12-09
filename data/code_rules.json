@@ -1,0 +1,210 @@
+{
+  "rules": [
+    {
+      "id": "serial-without-begin",
+      "title": "Serial.print() without Serial.begin()",
+      "severity": "warning",
+      "category": "code",
+      "pattern": "re:Serial\\.(print|println|write)",
+      "negate": ["Serial.begin"],
+      "explanation": "On most boards the USB serial port stays disabled until Serial.begin(baud) runs in setup(). Your prints will silently disappear.",
+      "fixes": ["Add Serial.begin(115200); as the first line of setup()."]
+    },
+    {
+      "id": "dht-missing-include",
+      "title": "DHT code without the DHT library include",
+      "severity": "critical",
+      "category": "library",
+      "pattern": "re:\\bDHT\\b",
+      "negate": ["re:#include\\s*[<\\\"]DHT"],
+      "explanation": "DHT is not a built-in type. The sketch needs the Adafruit DHT sensor library and its Unified Sensor dependency installed and included.",
+      "fixes": [
+        "Library Manager: install 'DHT sensor library' by Adafruit and 'Adafruit Unified Sensor'.",
+        "Add #include <DHT.h> at the top of the sketch.",
+        "Use DHT22 (not DHT11) as the type when you have a white AM2302 sensor."
+      ]
+    },
+    {
+      "id": "wifi-missing-include",
+      "title": "Wi-Fi code without #include <WiFi.h>",
+      "severity": "critical",
+      "category": "library",
+      "pattern": "re:\\bWiFi\\.",
+      "negate": ["re:#include\\s*[<\\\"]WiFi"],
+      "explanation": "On ESP32 the Wi-Fi class comes from WiFi.h; on ESP8266 the header is ESP8266WiFi.h. Without the include the compiler does not know WiFi.",
+      "fixes": [
+        "ESP32: add #include <WiFi.h>.",
+        "ESP8266: add #include <ESP8266WiFi.h>.",
+        "Install the board core first (Boards Manager)."
+      ]
+    },
+    {
+      "id": "wire-missing-include",
+      "title": "Wire (I2C) used without #include <Wire.h>",
+      "severity": "critical",
+      "category": "library",
+      "pattern": "re:\\bWire\\.",
+      "negate": ["re:#include\\s*[<\\\"]Wire\\.h"],
+      "explanation": "Wire is provided by the Wire library. Many sensor libraries include it for you, but direct Wire.begin()/Wire.read() calls need the include.",
+      "fixes": ["Add #include <Wire.h> at the top.", "Then call Wire.begin() in setup() before talking to the sensor."]
+    },
+    {
+      "id": "servo-missing-include",
+      "title": "Servo used without a servo library",
+      "severity": "critical",
+      "category": "library",
+      "pattern": "re:\\bServo\\b",
+      "negate": ["re:#include\\s*[<\\\"](Servo|ESP32Servo)\\.h"],
+      "explanation": "The Servo type is not built into the sketch. Arduino AVR cores bundle Servo.h; ESP32 needs the ESP32Servo library.",
+      "fixes": [
+        "Add #include <Servo.h> (Uno/Nano/Mega).",
+        "ESP32: install ESP32Servo from Library Manager and add #include <ESP32Servo.h>."
+      ]
+    },
+    {
+      "id": "lcd-missing-include",
+      "title": "LCD I2C used without its library",
+      "severity": "critical",
+      "category": "library",
+      "pattern": "LiquidCrystal_I2C",
+      "negate": ["re:#include\\s*[<\\\"]LiquidCrystal_I2C"],
+      "explanation": "LiquidCrystal_I2C is a third-party library (Frank de Brabander). The classic LiquidCrystal library cannot drive an I2C backpack.",
+      "fixes": [
+        "Install 'LiquidCrystal I2C' by Frank de Brabander.",
+        "Add #include <LiquidCrystal_I2C.h>.",
+        "Use lcd.begin(16, 2) / lcd.init() according to the library version."
+      ]
+    },
+    {
+      "id": "oled-missing-include",
+      "title": "SSD1306 OLED used without its library",
+      "severity": "critical",
+      "category": "library",
+      "pattern": "Adafruit_SSD1306",
+      "negate": ["re:#include\\s*[<\\\"]Adafruit_SSD1306"],
+      "explanation": "The display class comes from Adafruit SSD1306, which also needs Adafruit GFX and Adafruit BusIO.",
+      "fixes": [
+        "Install 'Adafruit SSD1306', 'Adafruit GFX Library' and 'Adafruit BusIO'.",
+        "Add #include <Adafruit_SSD1306.h> and #include <Adafruit_GFX.h>."
+      ]
+    },
+    {
+      "id": "mpu-missing-include",
+      "title": "MPU6050 used without its library",
+      "severity": "critical",
+      "category": "library",
+      "pattern": "Adafruit_MPU6050",
+      "negate": ["re:#include\\s*[<\\\"]Adafruit_MPU6050"],
+      "explanation": "Adafruit_MPU6050 needs its library plus Adafruit Unified Sensor and Adafruit BusIO.",
+      "fixes": [
+        "Install 'Adafruit MPU6050', 'Adafruit Unified Sensor' and 'Adafruit BusIO'.",
+        "Add the #include lines and call mpu.begin() in setup()."
+      ]
+    },
+    {
+      "id": "sd-missing-include",
+      "title": "SD.begin() without #include <SD.h>",
+      "severity": "critical",
+      "category": "library",
+      "pattern": "re:SD\\.begin",
+      "negate": ["re:#include\\s*[<\\\"]SD\\.h"],
+      "explanation": "The SD class is in the SD library (bundled with the core). SPI.h is usually needed too.",
+      "fixes": ["Add #include <SPI.h> and #include <SD.h>.", "Call SD.begin(csPin) with the real chip-select pin."]
+    },
+    {
+      "id": "spi-missing-include",
+      "title": "SPI used without #include <SPI.h>",
+      "severity": "warning",
+      "category": "library",
+      "pattern": "re:\\bSPI\\.",
+      "negate": ["re:#include\\s*[<\\\"]SPI\\.h"],
+      "explanation": "Direct SPI calls need the SPI library, and SPI.begin() must run before any device is used.",
+      "fixes": ["Add #include <SPI.h> and call SPI.begin() in setup()."]
+    },
+    {
+      "id": "no-setup",
+      "title": "Sketch has no setup() function",
+      "severity": "critical",
+      "category": "code",
+      "requires": ["re:void\\s+setup\\s*\\(\\s*\\)"],
+      "explanation": "Every Arduino sketch needs exactly one void setup() function. Without it the sketch will not compile.",
+      "fixes": ["Add void setup() { ... } before loop().", "Check that setup is spelled exactly (lowercase, no capital S)."]
+    },
+    {
+      "id": "no-loop",
+      "title": "Sketch has no loop() function",
+      "severity": "critical",
+      "category": "code",
+      "requires": ["re:void\\s+loop\\s*\\(\\s*\\)"],
+      "explanation": "Every Arduino sketch needs a void loop() function. Without it the sketch will not compile.",
+      "fixes": ["Add void loop() { ... } after setup()."]
+    },
+    {
+      "id": "blocking-while",
+      "title": "Infinite while loop will freeze the board",
+      "severity": "warning",
+      "category": "code",
+      "pattern": "re:while\\s*\\(\\s*(1|true)\\s*\\)",
+      "explanation": "A while(1)/while(true) loop never returns, so the rest of loop() and (on ESP32/ESP8266) the Wi-Fi stack and watchdog never run. It is a common cause of 'the board hangs' or resets.",
+      "fixes": [
+        "Replace it with normal loop() code.",
+        "If you need a pause, use delay() only for short waits, or millis() timing.",
+        "On ESP32/ESP8266, call delay(0) or yield() inside long loops."
+      ]
+    },
+    {
+      "id": "delay-heavy",
+      "title": "delay() blocks everything",
+      "severity": "info",
+      "category": "code",
+      "pattern": "re:delay\\s*\\(",
+      "explanation": "delay() stops the whole sketch: buttons feel unresponsive, sensors are not read, and on ESP32/ESP8266 the watchdog may reset the board for long delays.",
+      "fixes": [
+        "Use millis() for timing: if (millis() - last > 1000) { ... }",
+        "Keep delay() under about 20 ms in responsive projects.",
+        "Long delays in Wi-Fi code should become non-blocking timers."
+      ]
+    },
+    {
+      "id": "string-heap",
+      "title": "String objects can fragment memory",
+      "severity": "info",
+      "category": "memory",
+      "pattern": "re:\\bString\\s+\\w+",
+      "explanation": "On small boards (AVR, ESP8266) repeated String concatenation fragments the heap and eventually crashes the sketch. It works in examples but fails in long-running projects.",
+      "fixes": [
+        "Prefer char arrays: char buf[32]; snprintf(buf, sizeof(buf), ...);",
+        "On AVR wrap constant prints in F(\"text\").",
+        "Reserve String capacity if you must use it."
+      ]
+    },
+    {
+      "id": "empty-wifi-credentials",
+      "title": "Wi-Fi SSID or password is empty",
+      "severity": "warning",
+      "category": "code",
+      "pattern": "re:WiFi\\.begin\\s*\\(\\s*\"\"",
+      "explanation": "An empty SSID can never connect. The sketch will sit in a connection loop and usually shows WL_IDLE_STATUS or WL_CONNECT_FAILED.",
+      "fixes": ["Put the real 2.4 GHz SSID and password in the quotes.", "Never commit real credentials to a public repository."]
+    },
+    {
+      "id": "eeprom-begin-esp32",
+      "title": "EEPROM.begin() needs a size on ESP32",
+      "severity": "warning",
+      "category": "code",
+      "pattern": "re:EEPROM\\.begin\\s*\\(\\s*\\)",
+      "families": ["esp32", "esp8266"],
+      "explanation": "On ESP32/ESP8266 the emulated EEPROM must be told how many bytes to reserve; the AVR-style empty EEPROM.begin() does not compile or returns errors.",
+      "fixes": ["Use EEPROM.begin(512); or switch to the Preferences library on ESP32."]
+    },
+    {
+      "id": "assignment-in-if",
+      "title": "Assignment inside if() condition",
+      "severity": "warning",
+      "category": "code",
+      "pattern": "re:if\\s*\\([^=!<>]*[^=!<>]=[^=]",
+      "explanation": "if (x = 5) assigns 5 to x and is always true. Beginners usually mean comparison (==), and the bug is silent.",
+      "fixes": ["Use == for comparison.", "Put constants first: if (5 == x) makes the mistake a compile error."]
+    }
+  ]
+}
