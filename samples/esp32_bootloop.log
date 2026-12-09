@@ -1,0 +1,24 @@
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fff0030,len:1344
+entry 0x400805f0
+Brownout detector was triggered
+
+ets Jun  8 2016 00:22:57
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+Core 1 register dump:
+PC      : 0x400d1f2a  PS      : 0x00060d30  A0      : 0x800d23c1  A1      : 0x3ffb1f00
+Backtrace: 0x400d1f2a:0x3ffb1f00 0x400d23be:0x3ffb1f20 0x400d0d85:0x3ffb1f40
+
+ets Jun  8 2016 00:22:57
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+Brownout detector was triggered
+
+ets Jun  8 2016 00:22:57
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+Brownout detector was triggered

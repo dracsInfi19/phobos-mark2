@@ -1,0 +1,26 @@
+=== Example 1: ESP32 upload, wrong port / no boot mode ===
+esptool.py v4.6
+Serial port COM4
+Connecting......
+A fatal error occurred: Failed to connect to ESP32: Timed out waiting for packet header
+
+=== Example 2: Arduino Uno upload, wrong board selected ===
+avrdude: Version 6.3-20190619
+avrdude: stk500_recv(): programmer is not responding
+avrdude: stk500_getsync() attempt 1 of 10: not in sync: resp=0x00
+avrdude: stk500_getsync() attempt 10 of 10: not in sync: resp=0x00
+Failed uploading: uploading error: exit status 1
+
+=== Example 3: port held by the Serial Monitor ===
+processing.app.SerialException: Error opening serial port 'COM5'.
+Port busy
+could not open port 'COM5': PermissionError(13, 'Access is denied.', None, 5)
+
+=== Example 4: missing library ===
+C:\Users\student\Documents\Arduino\sketch_jun10a\sketch_jun10a.ino:4:1: error: 'DHT' does not name a type
+    4 | DHT dht(4, DHT22);
+      | ^~~
+exit status 1
+
+=== Example 5: no board core installed ===
+Error: Platform 'esp32:esp32' not installed. Please install the platform and try again.
