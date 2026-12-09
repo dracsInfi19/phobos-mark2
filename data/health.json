@@ -1,0 +1,402 @@
+{
+  "start": "detect",
+  "nodes": {
+    "detect": {
+      "question": "Does your board show up as a COM port when you plug it into the laptop?",
+      "hint": "Windows: Device Manager (Win+X). macOS: System Information > USB. Linux: ls /dev/tty*.",
+      "options": [
+        {"label": "No, nothing appears", "next": "detect_none"},
+        {"label": "Yes, a COM port appears", "next": "upload_state"},
+        {"label": "It appears with a warning icon", "next": "driver_outcome"},
+        {"label": "I am not sure", "next": "usb_basics_outcome"}
+      ]
+    },
+    "detect_none": {
+      "question": "Open Device Manager and plug the board in. What changes?",
+      "options": [
+        {"label": "Nothing at all changes", "next": "cable_outcome"},
+        {"label": "A device appears with a yellow warning sign", "next": "driver_outcome"},
+        {"label": "An 'Unknown USB device' appears", "next": "cable_outcome"},
+        {"label": "A USB serial device appears but there is no COM number", "next": "driver_outcome"}
+      ]
+    },
+    "driver_outcome": {
+      "outcome": {
+        "title": "USB serial driver problem",
+        "severity": "critical",
+        "summary": "Windows can see the USB chip but cannot load a working driver. This is very common with CH340 and CP2102 clones: the board is fine, the driver is not.",
+        "likely_causes": [
+          "CH340 or CP210x driver is missing, outdated, or blocked by Windows",
+          "A failed driver install left the device in an error state (Code 10 / Code 43)",
+          "The device is plugged into a hub or a port with power problems"
+        ],
+        "steps": [
+          "In Device Manager, find the device under Ports or Other devices and note its name (CH340, CP210x, FT232).",
+          "Download the matching driver from the chip vendor (WCH for CH340, Silicon Labs for CP210x).",
+          "Right-click the device > Uninstall device, tick 'Delete the driver software', then unplug and replug the board.",
+          "Install the driver, reboot, and plug the board directly into a USB port (no hub).",
+          "If it still shows an error, try another port and another cable."
+        ]
+      }
+    },
+    "cable_outcome": {
+      "outcome": {
+        "title": "The board is not being powered or enumerated",
+        "severity": "critical",
+        "summary": "Nothing appears on USB, which points to power, cable, port or the USB-serial chip. A board with no power LED is not running at all.",
+        "likely_causes": [
+          "Charge-only USB cable with no data wires",
+          "Dead USB port or a hub that cannot supply enough current",
+          "Board not receiving power (blown fuse, damaged USB connector)",
+          "Damaged USB-serial chip on the board"
+        ],
+        "steps": [
+          "Use a different USB cable that is known to transfer data (test it with a phone or another board).",
+          "Plug directly into the laptop, then try another port and another computer.",
+          "Check the board's power LED. If it never lights, the board is not getting power.",
+          "Measure 5V between the board's 5V and GND pins with a multimeter.",
+          "If the power LED is on but no COM port ever appears on any PC, the USB-serial chip or connector is likely damaged."
+        ]
+      }
+    },
+    "usb_basics_outcome": {
+      "outcome": {
+        "title": "Start with the USB basics",
+        "severity": "warning",
+        "summary": "Most 'board not detected' problems are cable, port or driver issues. Check these in order before suspecting the board.",
+        "likely_causes": ["Charge-only cable", "Missing CH340/CP210x driver", "USB hub or weak port"],
+        "steps": [
+          "Use a short USB data cable and a port directly on the laptop.",
+          "Watch Device Manager while plugging the board in: a new entry should appear.",
+          "The board's power LED should light up as soon as USB is connected.",
+          "Install the CH340/CP210x driver if the board uses a clone USB chip (most cheap boards do).",
+          "If possible, test the same board and cable on another computer."
+        ]
+      }
+    },
+    "upload_state": {
+      "question": "What happens when you press Upload in the Arduino IDE?",
+      "options": [
+        {"label": "Upload fails with an error message", "next": "upload_error"},
+        {"label": "Upload finishes but the board does nothing", "next": "no_output"},
+        {"label": "It runs, but resets or freezes randomly", "next": "power_outcome"},
+        {"label": "It runs, but a sensor or component does not work", "next": "component_dead"},
+        {"label": "Everything works", "next": "all_good_outcome"}
+      ]
+    },
+    "upload_error": {
+      "question": "Which error do you see?",
+      "options": [
+        {"label": "Failed to connect / timed out waiting for packet header / not in sync", "next": "boot_mode_outcome"},
+        {"label": "Port busy / access denied / can't open device", "next": "port_busy_outcome"},
+        {"label": "Device signature / programmer not responding", "next": "chip_outcome"},
+        {"label": "Compile error (does not name a type / No such file / exit status 1)", "next": "compile_outcome"},
+        {"label": "Something else", "next": "read_log_outcome"}
+      ]
+    },
+    "no_output": {
+      "question": "What does the Serial Monitor show?",
+      "options": [
+        {"label": "Completely blank", "next": "blank_outcome"},
+        {"label": "Garbage symbols or strange characters", "next": "baud_outcome"},
+        {"label": "Endless boot or reset messages", "next": "boot_loop_outcome"},
+        {"label": "My prints appear, but sensor values are wrong", "next": "values_outcome"}
+      ]
+    },
+    "blank_outcome": {
+      "outcome": {
+        "title": "Board runs but the Serial Monitor is blank",
+        "severity": "warning",
+        "summary": "Either the upload did not actually take effect, the monitor opened at the wrong baud, or the sketch never reaches its first print.",
+        "likely_causes": [
+          "Serial.begin() is missing, or its baud does not match the Serial Monitor",
+          "The board is stuck in boot/download mode after uploading",
+          "The sketch hangs before the first print (blocking loop, failed sensor init)",
+          "The wrong board was selected, so the code was built for another chip"
+        ],
+        "steps": [
+          "Confirm the upload ended with 'Hash of data verified' or 'Done uploading'.",
+          "Press the board's EN/RESET button once after uploading, then reopen the Serial Monitor.",
+          "Set the Serial Monitor baud to match Serial.begin() (usually 115200 or 9600).",
+          "Add Serial.println(\"boot\"); as the very first line of setup().",
+          "If the LED does not blink either, upload the Blink example to prove the toolchain works."
+        ]
+      }
+    },
+    "baud_outcome": {
+      "outcome": {
+        "title": "Garbled serial output: baud rate mismatch",
+        "severity": "warning",
+        "summary": "The bytes are arriving but your monitor is reading them at the wrong speed. This is almost always baud, not broken hardware.",
+        "likely_causes": [
+          "Serial Monitor baud does not match Serial.begin()",
+          "ESP8266/ESP32 boot messages are printed at 74880 baud",
+          "Wrong board or clock speed selected (for example 8 MHz vs 16 MHz)",
+          "External serial adapter with no common ground"
+        ],
+        "steps": [
+          "Read the number in Serial.begin() and set the Serial Monitor to exactly that value.",
+          "Try 115200, 9600 and 74880 in the monitor.",
+          "Upload a sketch that prints a known line every second and test each baud.",
+          "If you use an external USB-TTL adapter, connect its GND to the board GND.",
+          "If every baud is garbage, check the board selection and clock speed."
+        ]
+      }
+    },
+    "boot_loop_outcome": {
+      "outcome": {
+        "title": "Board is stuck in a reset / boot loop",
+        "severity": "critical",
+        "summary": "The board restarts before or during setup(). Power problems, crashes, watchdog resets and boot strapping pins are the usual reasons.",
+        "likely_causes": [
+          "Brownout: servo, relay or LED strip pulling too much current",
+          "Crash in setup() before the first successful loop",
+          "Watchdog reset from a blocking loop",
+          "A component holding GPIO0/2/15 at the wrong level at power-up"
+        ],
+        "steps": [
+          "Copy the reset reason and panic message into Code Doctor to decode them.",
+          "Disconnect all components except USB and see if it boots. Reconnect one at a time.",
+          "Power the board from a 5V 2A adapter and add a 100-470uF capacitor near 3V3/GND.",
+          "Comment out the body of setup() except Serial.begin, upload, and check whether the loop stops.",
+          "Remove anything wired to GPIO0, GPIO2, GPIO5, GPIO12 or GPIO15 during boot."
+        ]
+      }
+    },
+    "values_outcome": {
+      "outcome": {
+        "title": "Sensor values are wrong or noisy",
+        "severity": "warning",
+        "summary": "The sketch is running, so the problem is the signal or the conversion: wrong pin, floating input, missing ground, wrong sensor type or bad calibration.",
+        "likely_causes": [
+          "Reading a different pin than the sensor is wired to",
+          "Analog input floating or above the ADC reference voltage",
+          "No common ground between the sensor and the board",
+          "Wrong sensor type or library setting (DHT11 vs DHT22, BMP280 vs BME280)",
+          "ADC non-linearity or wrong attenuation on ESP32"
+        ],
+        "steps": [
+          "Print the raw value every second and touch/disconnect the sensor to see if it changes at all.",
+          "Check the pin number in the sketch against the physical wire, not against the tutorial picture.",
+          "Measure the sensor output voltage with a multimeter (0-3.3V for ESP32, 0-5V for Uno).",
+          "Join all grounds together and keep analog wires short.",
+          "Calibrate: record the raw value in dry air and in water/known condition."
+        ]
+      }
+    },
+    "power_outcome": {
+      "outcome": {
+        "title": "Random resets and freezes are usually power",
+        "severity": "critical",
+        "summary": "When the board resets when a motor, relay, servo or LED strip moves, the supply voltage is dropping. It is not a code bug you can fix in the sketch.",
+        "likely_causes": [
+          "Servo/relay/motor/LED strip drawing current spikes from the board",
+          "Weak USB port or a long thin USB cable",
+          "Missing bulk capacitor on the 3.3V/5V rail",
+          "Loose breadboard contacts or a hot voltage regulator"
+        ],
+        "steps": [
+          "Power every load (servo, relay, strip, motor) from its own supply, with a shared GND.",
+          "Add a 100-470uF electrolytic capacitor across the board's 3V3/5V and GND.",
+          "Use a short data-capable USB cable on a port directly on the laptop or a powered hub.",
+          "Measure 5V and 3.3V while the load moves; if they dip, the supply is the problem.",
+          "If the regulator gets very hot, stop and use an external supply before it fails."
+        ]
+      }
+    },
+    "component_dead": {
+      "question": "What type of component is not working?",
+      "options": [
+        {"label": "I2C sensor or display (SDA/SCL)", "next": "i2c_outcome"},
+        {"label": "SPI device (RFID, SD card, radio)", "next": "spi_outcome"},
+        {"label": "Simple digital/analog sensor (DHT, button, LDR...)", "next": "digital_outcome"},
+        {"label": "Not sure", "next": "component_basics_outcome"}
+      ]
+    },
+    "i2c_outcome": {
+      "outcome": {
+        "title": "I2C device not responding",
+        "severity": "warning",
+        "summary": "SDA/SCL wiring, power, address or pull-ups. Run an I2C scanner before touching the library code.",
+        "likely_causes": [
+          "SDA and SCL swapped",
+
+          "Device powered at the wrong voltage or missing GND",
+          "Wrong I2C address for the module",
+          "Two devices using the same address (MPU6050 and DS3231 both default to 0x68)",
+          "Missing pull-up resistors on a bare chip"
+        ],
+        "steps": [
+          "Upload an I2C scanner sketch and list every address it finds.",
+          "If the scanner finds nothing, swap SDA/SCL, check 3.3V/5V and share GND.",
+          "Compare the found address with the address in the sketch (0x3C vs 0x3D, 0x76 vs 0x77).",
+          "Disconnect other I2C devices to rule out an address clash.",
+          "Keep wires under 30 cm and add 4.7k pull-ups if the module has none."
+        ]
+      }
+    },
+    "spi_outcome": {
+      "outcome": {
+        "title": "SPI device not responding",
+        "severity": "warning",
+        "summary": "SPI needs four shared lines plus a unique chip-select per device. 5V logic into a 3.3V module is the most destructive mistake here.",
+        "likely_causes": [
+          "Wrong or duplicate CS pin",
+          "MOSI/MISO swapped",
+          "5V logic into a 3.3V-only module (RC522, nRF24L01)",
+          "Power dips from a weak 3.3V rail",
+          "Long jumper wires at high SPI speed"
+        ],
+        "steps": [
+          "Check every SPI device has its own CS pin and that the sketch uses the same pin.",
+          "Confirm MOSI goes to MOSI and MISO to MISO (not crossed like UART).",
+          "Verify the module's supply: RC522 and nRF24L01 are 3.3V only.",
+          "Add a 10-100uF capacitor at the radio's VCC/GND and shorten the wires.",
+          "Lower SPI.begin() speed and retest with the library example sketch."
+        ]
+      }
+    },
+    "digital_outcome": {
+      "outcome": {
+        "title": "Simple digital/analog component not working",
+        "severity": "warning",
+        "summary": "Pin numbering, pull-ups, supply voltage and the difference between the tutorial's board and yours are the main suspects.",
+        "likely_causes": [
+          "Sketch pin number does not match the physical wiring",
+          "Button input floating because INPUT_PULLUP is missing",
+          "Module is 5V-only on a 3.3V board (or the reverse)",
+          "Active-low module driven HIGH and left off",
+          "Sensor damaged by reversed power or 5V on a 3.3V part"
+        ],
+        "steps": [
+          "Disconnect the sensor and test the pin with a plain LED blink to prove the pin works.",
+          "Print digitalRead()/analogRead() and change the input on purpose (press, cover, warm).",
+          "Check VCC and GND with a multimeter at the module pins, not at the board.",
+          "Confirm the sensor type in the code (DHT22 vs DHT11, active-low relay).",
+          "Try the library example sketch to separate wiring from your code."
+        ]
+      }
+    },
+    "component_basics_outcome": {
+      "outcome": {
+        "title": "Test the component on its own",
+        "severity": "warning",
+        "summary": "Reduce the project to one component at a time. Most 'dead component' reports turn out to be wiring, power or library issues.",
+        "likely_causes": ["Wiring", "Power", "Missing library", "Damaged module"],
+        "steps": [
+          "Power the module from the correct voltage and share GND with the board.",
+          "Run the exact library example sketch with only that module connected.",
+          "Check the module's power LED and measure its supply voltage.",
+          "Swap the module with a known-good one to test whether the module itself is damaged."
+        ]
+      }
+    },
+    "boot_mode_outcome": {
+      "outcome": {
+        "title": "Board is not entering upload/bootloader mode",
+        "severity": "critical",
+        "summary": "The uploader cannot start the chip. This is a port, driver, cable or boot-mode problem long before it is a code problem.",
+        "likely_causes": [
+          "Wrong COM port selected",
+          "ESP32 needs BOOT held during upload; ESP8266 needs FLASH held",
+          "Charge-only USB cable or missing driver",
+          "A component holding a boot strapping pin",
+          "Nano clone needs the (Old Bootloader) processor option"
+        ],
+        "steps": [
+          "Unplug/replug and select the new COM port in Tools > Port.",
+          "ESP32: hold BOOT, press EN once, release BOOT, then Upload. ESP8266: hold FLASH, press RST, release FLASH.",
+          "For Nano clones choose Tools > Processor > ATmega328P (Old Bootloader).",
+          "Disconnect D0/D1 on AVR boards and GPIO0/2/15 on ESP boards while uploading.",
+          "Lower the upload speed to 115200 and try another cable/port."
+        ]
+      }
+    },
+    "port_busy_outcome": {
+      "outcome": {
+        "title": "COM port is in use by another program",
+        "severity": "warning",
+        "summary": "Only one program can open a COM port at a time. The Serial Monitor, a second IDE window, PuTTY or a Python script is holding it.",
+        "likely_causes": [
+          "Arduino Serial Monitor still open",
+          "Another IDE window or serial terminal is connected",
+          "A background script is using the port",
+          "The port disappeared after a USB glitch"
+        ],
+        "steps": [
+          "Close the Serial Monitor and any serial terminal before uploading.",
+          "Close other Arduino IDE windows and stop Python/Node scripts using the port.",
+          "Unplug the board, wait, replug, and select the port again.",
+          "On Windows, open Device Manager and check for the port under Ports (COM & LPT)."
+        ]
+      }
+    },
+    "chip_outcome": {
+      "outcome": {
+        "title": "Microcontroller is not answering the programmer",
+        "severity": "critical",
+        "summary": "Wrong board selection or a missing/damaged bootloader. A signature of 0x000000 means avrdude could not read the chip at all.",
+        "likely_causes": [
+          "Wrong board or processor selected",
+          "Bootloader missing after a bad upload",
+          "Damaged ATmega chip or no clock crystal",
+          "USB-serial chip working but the MCU not running"
+        ],
+        "steps": [
+          "Select the exact board and processor in Tools.",
+          "Press the reset button just before uploading.",
+          "If you have a second Arduino, use it as an ISP programmer and choose Tools > Burn Bootloader.",
+          "Power the board externally and check the 5V/3.3V rails.",
+          "If the signature stays 0x000000 with the right board selected, the MCU is likely damaged."
+        ]
+      }
+    },
+    "compile_outcome": {
+      "outcome": {
+        "title": "The sketch did not compile",
+        "severity": "warning",
+        "summary": "Compile errors are about the code and libraries, not the hardware. The first red error is the one that matters.",
+        "likely_causes": [
+          "Library not installed or wrong #include",
+          "Board core (ESP32/ESP8266/RP2040) not installed",
+          "Missing semicolon/brace or a typo",
+          "Code written for a different board or library version"
+        ],
+        "steps": [
+          "Paste the full error output into Code Doctor and read the first error.",
+          "Install the library named in the error with Library Manager.",
+          "Select the correct board, then install its core if the error mentions a missing platform.",
+          "Compare your sketch with the library example for the same version.",
+          "Fix only the first error, then rebuild."
+        ]
+      }
+    },
+    "read_log_outcome": {
+      "outcome": {
+        "title": "Read the first error line, not the last",
+        "severity": "info",
+        "summary": "Arduino usually prints the real cause above a generic 'exit status 1' or 'A fatal error occurred' line.",
+        "likely_causes": ["Multiple cascading errors", "Generic summary line"],
+        "steps": [
+          "Copy the complete output into Code Doctor > Analyze error output.",
+          "Find the first line containing 'error:' and fix that one first.",
+          "Rebuild after each fix; later errors often disappear on their own."
+        ]
+      }
+    },
+    "all_good_outcome": {
+      "outcome": {
+        "title": "Working setup - keep it reliable",
+        "severity": "info",
+        "summary": "Nice. Before you demo it, make the wiring and power robust so it survives the presentation.",
+        "likely_causes": [],
+        "steps": [
+          "Run Setup Check in Phobos to confirm there are no pin or power warnings.",
+          "Power motors, servos and LED strips from a separate supply with a shared GND.",
+          "Keep a short USB cable and check the serial log after 10 minutes of running.",
+          "Label the wires and save the wiring report for your project documentation."
+        ]
+      }
+    }
+  }
+}
