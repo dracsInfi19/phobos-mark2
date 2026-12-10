@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Phobos - IoT project debugger</title>
+<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="views.css" />
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12h4l2-5 3 10 2-5h7"/>
+          <circle cx="19" cy="12" r="2"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <strong>Phobos</strong>
+        <span>IoT project debugger</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Main">
+      <button class="nav-btn active" data-tab="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-btn" data-tab="setup">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/></svg>
+        <span>Setup Check</span>
+      </button>
+      <button class="nav-btn" data-tab="serial">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 6h18v12H3zM7 10l2 2-2 2M12 14h4"/></svg>
+        <span>Serial Doctor</span>
+      </button>
+      <button class="nav-btn" data-tab="code">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"/></svg>
+        <span>Code Doctor</span>
+      </button>
+      <button class="nav-btn" data-tab="library">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 4h4v16H5zM13 4h6v16h-6zM13 8h6M13 12h6"/></svg>
+        <span>Library Guide</span>
+      </button>
+      <button class="nav-btn" data-tab="health">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span>Board Health</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="mini-state" id="toolboxBadge" title="arduino-cli status">
+        <span class="dot dim"></span><span>Checking tools...</span>
+      </div>
+      <div class="mini-state" id="offlineNote"><span class="dot ok"></span><span>Works offline, localhost only</span></div>
+      <span class="version">v0.2.0</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="pageTitle">Dashboard</h1>
+        <p id="pageSub">Find out why your board, sensor or upload is failing.</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="chip-btn" id="portChip" title="Refresh connected boards">
+          <span class="dot dim" id="portChipDot"></span>
+          <span id="portChipText">Scanning ports...</span>
+        </button>
+        <button class="icon-btn" id="refreshPortsBtn" title="Refresh ports" aria-label="Refresh ports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section class="tab-panel active" id="tab-dashboard">
+      <div class="hero card">
+        <div class="hero-copy">
+          <span class="eyebrow">Student IoT clinic</span>
+          <h2>Debug the board, not just the code.</h2>
+          <p>Connect your Arduino, ESP32, NodeMCU or Pico. Phobos reads the serial log, checks your wiring for wrong pins and voltage mistakes, finds the right library, and explains upload errors in plain language.</p>
+          <div class="hero-actions">
+            <button class="btn primary" data-goto="setup">Check my wiring</button>
+            <button class="btn" data-goto="health">My board is not working</button>
+          </div>
+        </div>
+        <div class="hero-steps">
+          <button class="step" data-goto="setup"><span class="step-num">1</span><span><strong>Describe the setup</strong><small>Pick a board and components</small></span></button>
+          <button class="step" data-goto="serial"><span class="step-num">2</span><span><strong>Watch the serial log</strong><small>Connect over USB, get live clues</small></span></button>
+          <button class="step" data-goto="code"><span class="step-num">3</span><span><strong>Check code and upload</strong><small>Lint the sketch, decode errors</small></span></button>
+        </div>
+      </div>
+
+      <div class="stats-row" id="dashStats">
+        <div class="stat card"><span class="stat-value">-</span><span class="stat-label">Boards mapped</span></div>
+        <div class="stat card"><span class="stat-value">-</span><span class="stat-label">Components</span></div>
+        <div class="stat card"><span class="stat-value">-</span><span class="stat-label">Error patterns</span></div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-head">
+            <h3>Connected boards</h3>
+            <button class="link-btn" id="dashRefresh">Refresh</button>
+          </div>
+          <div id="dashPorts" class="port-list"><p class="muted">Looking for USB serial devices...</p></div>
+          <div class="notice">Board not listed? It is usually a charge-only USB cable or a missing CH340/CP210x driver. <button class="link-btn" data-goto="health">Diagnose it</button></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Diagnosis toolbox</h3></div>
+          <div id="dashToolbox" class="toolbox-status"><p class="muted">Checking arduino-cli...</p></div>
+          <ul class="check-list">
+            <li>Serial logs and crash decoding</li>
+            <li>Wiring, pin and voltage validation</li>
+            <li>Code lint for common student bugs</li>
+            <li>Library names and install commands</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Common problems</h3><span class="muted small">Tap one to start</span></div>
+        <div class="problem-grid">
+          <button class="problem" data-goto="health"><strong>Board not detected</strong><span>Cable, driver, USB port, power</span></button>
+          <button class="problem" data-goto="code"><strong>Upload fails</strong><span>Boot mode, COM port, wrong board</span></button>
+          <button class="problem" data-goto="serial"><strong>Garbage serial output</strong><span>Baud rate, boot logs, wiring</span></button>
+          <button class="problem" data-goto="setup"><strong>Sensor gives wrong values</strong><span>Wrong pin, voltage, address</span></button>
+          <button class="problem" data-goto="setup"><strong>Board resets when a motor runs</strong><span>Power budget and brownouts</span></button>
+          <button class="problem" data-goto="library"><strong>Which library do I install?</strong><span>Exact names and dependencies</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETUP CHECK -->
+    <section class="tab-panel" id="tab-setup">
+      <div class="setup-grid">
+        <div class="setup-left">
+          <div class="card">
+            <div class="card-head"><h3><span class="step-badge">1</span> Pick your board</h3></div>
+            <div id="boardGrid" class="board-grid"></div>
+            <div id="boardSummary" class="board-summary muted">No board selected yet.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3><span class="step-badge">2</span> Add components</h3></div>
+            <div class="search-row">
+              <input id="componentSearch" type="search" placeholder="Search sensors, displays, motors..." autocomplete="off" />
+            </div>
+            <div class="filter-chips" id="categoryFilter"></div>
+            <div id="componentPicker" class="picker"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3><span class="step-badge">3</span> Your setup</h3>
+              <button class="link-btn danger" id="clearSetup">Clear all</button>
+            </div>
+            <div id="selectedItems" class="selected-items"><p class="muted">Add at least one component to check the wiring.</p></div>
+            <button class="btn primary wide" id="planBtn">Check wiring</button>
+          </div>
+        </div>
+
+        <div class="setup-right">
+          <div id="planSummary" class="plan-summary card empty">
+            <div class="empty-state">
+              <strong>Wiring verdict appears here</strong>
+              <span>Pick a board and components, then Phobos assigns pins and flags voltage, power and address conflicts.</span>
+            </div>
+          </div>
+
+          <div class="card" id="pinMapCard" hidden>
+            <div class="card-head"><h3>Pin map</h3><span class="muted small" id="pinMapHint"></span></div>
+            <div id="pinMap" class="pin-map"></div>
+            <div class="legend">
+              <span class="legend-item"><i class="sw sw-used"></i> used</span>
+              <span class="legend-item"><i class="sw sw-power"></i> power / GND</span>
+              <span class="legend-item"><i class="sw sw-bad"></i> check this</span>
+              <span class="legend-item"><i class="sw sw-free"></i> free</span>
+            </div>
+          </div>
+
+          <div class="card" id="wiringCard" hidden>
+            <div class="card-head">
+              <h3>Wiring table</h3>
+              <div class="head-actions">
+                <button class="btn tiny" id="copyWiring">Copy</button>
+                <button class="btn tiny" id="downloadReport">Download report</button>
+              </div>
+            </div>
+            <div id="wiringTable"></div>
+            <div id="railUsage" class="rail-usage"></div>
+          </div>
+
+          <div id="warnings"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERIAL DOCTOR -->
+    <section class="tab-panel" id="tab-serial">
+      <div class="serial-grid">
+        <div class="serial-main card">
+          <div class="serial-controls">
+            <label class="field">
+              <span>Board</span>
+              <select id="serialBoardSelect"><option value="">Auto-detect</option></select>
+            </label>
+            <label class="field grow">
+              <span>Serial port</span>
+              <select id="portSelect"><option value="">No ports found</option></select>
+            </label>
+            <label class="field">
+              <span>Baud</span>
+              <select id="baudSelect">
+                <option>9600</option><option>19200</option><option>38400</option>
+                <option>57600</option><option>74880</option><option selected>115200</option>
+                <option>230400</option><option>250000</option><option>460800</option><option>921600</option>
+              </select>
+            </label>
+            <button class="btn primary" id="connectBtn">Connect</button>
+          </div>
+          <div class="serial-state" id="serialState"><span class="dot dim"></span><span>Not connected</span></div>
+          <div class="terminal-toolbar">
+            <label class="switch"><input type="checkbox" id="autoScroll" checked /><span>Auto-scroll</span></label>
+            <div class="head-actions">
+              <button class="btn tiny" id="clearLog">Clear</button>
+              <button class="btn tiny" id="downloadLog">Save log</button>
+            </div>
+          </div>
+          <div id="serialLog" class="terminal" aria-live="polite">
+            <div class="terminal-empty">Connect a board to see its serial output, resets and crash messages here.</div>
+          </div>
+        </div>
+
+        <div class="serial-side">
+          <div class="card">
+            <div class="card-head"><h3>Live diagnosis</h3><span class="pill" id="serialIssueCount">0</span></div>
+            <div id="serialIssues" class="issue-stack">
+              <div class="empty-state small"><strong>No issues yet</strong><span>Messages are checked automatically against 45 known failure patterns.</span></div>
+            </div>
+          </div>
+          <div class="card tips-card">
+            <div class="card-head"><h3>Before connecting</h3></div>
+            <ol class="tips">
+              <li>Close the Arduino Serial Monitor. Only one program can own the port.</li>
+              <li>Select the COM port that appeared when you plugged the board in.</li>
+              <li>Match the baud rate to <code>Serial.begin()</code>.</li>
+              <li>If nothing arrives after 6 seconds, press EN/RESET once.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CODE DOCTOR -->
+    <section class="tab-panel" id="tab-code">
+      <div class="code-controls card">
+        <label class="field"><span>Board</span><select id="codeBoard"><option value="">Not selected</option></select></label>
+        <label class="field"><span>Monitor baud</span><select id="codeBaud"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>74880</option><option selected>115200</option><option>230400</option><option>921600</option></select></label>
+        <div class="spacer"></div>
+        <div class="toolbox-mini" id="toolboxNote">arduino-cli: checking...</div>
+      </div>
+
+      <div class="code-grid">
+        <div class="card">
+          <div class="card-head"><h3>Paste your sketch</h3><span class="muted small">Static checks, no hardware needed</span></div>
+          <textarea id="codeInput" class="code-box" spellcheck="false" placeholder="Paste the .ino contents here, or click Load example."></textarea>
+          <div class="row-actions">
+            <button class="btn primary" id="lintBtn">Check code</button>
+            <button class="btn" id="loadExample">Load example</button>
+            <button class="btn" id="clearCode">Clear</button>
+          </div>
+          <div id="codeIssues" class="issue-stack"></div>
+        </div>
+
+        <div class="code-side">
+          <div class="card">
+            <div class="card-head"><h3>Paste an upload or compile error</h3></div>
+            <textarea id="errorInput" class="error-box" spellcheck="false" placeholder="Paste the red text from the Arduino IDE here.&#10;&#10;Example:&#10;avrdude: stk500_recv(): programmer is not responding"></textarea>
+            <button class="btn primary wide" id="analyzeErrorBtn">Explain this error</button>
+            <div id="errorIssues" class="issue-stack"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Compile / upload</h3>
+              <span class="pill" id="buildState">idle</span>
+            </div>
+            <div class="build-controls">
+              <label class="field grow"><span>Port</span><select id="buildPort"><option value="">Select port</option></select></label>
+              <button class="btn" id="compileBtn">Compile</button>
+              <button class="btn primary" id="uploadBtn">Compile &amp; upload</button>
+            </div>
+            <pre id="buildOutput" class="build-output">arduino-cli output will appear here. Install arduino-cli for one-click builds.</pre>
+            <div id="buildIssues" class="issue-stack"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIBRARY GUIDE -->
+    <section class="tab-panel" id="tab-library">
+      <div class="card library-head">
+        <div>
+          <h2>Library Guide</h2>
+          <p class="muted">The exact Arduino Library Manager name, author and PlatformIO line for every supported component.</p>
+        </div>
+        <div class="search-row grow">
+          <input id="libSearch" type="search" placeholder="Search a sensor or module (DHT, OLED, servo...)" />
+        </div>
+      </div>
+      <div class="filter-chips" id="libCategories"></div>
+      <div id="libGrid" class="lib-grid"></div>
+      <div class="notice">Arduino IDE: Sketch &gt; Include Library &gt; Manage Libraries, then search the library name. PlatformIO: paste the <code>lib_deps</code> line into <code>platformio.ini</code>.</div>
+    </section>
+
+    <!-- BOARD HEALTH -->
+    <section class="tab-panel" id="tab-health">
+      <div class="health-wrap">
+        <div class="card health-card">
+          <div class="card-head">
+            <h3>Guided board triage</h3>
+            <button class="link-btn" id="restartHealth">Start over</button>
+          </div>
+          <div class="health-trail" id="healthTrail"></div>
+          <div id="healthWizard" class="wizard">
+            <div class="empty-state"><strong>Loading guided checks...</strong></div>
+          </div>
+        </div>
+        <div class="card health-side">
+          <h3>What this covers</h3>
+          <ul class="check-list">
+            <li>Board not detected by the laptop</li>
+            <li>Upload and bootloader failures</li>
+            <li>Blank, garbled or looping serial output</li>
+            <li>Random resets and power problems</li>
+            <li>Dead sensors, I2C/SPI buses and addresses</li>
+            <li>How to tell a damaged board from a wired one</li>
+          </ul>
+          <div class="notice">This is a decision tree built from the most common student failure modes. It does not replace a multimeter.</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span id="privacyNote">Phobos runs locally. Nothing is uploaded anywhere.</span>
+      <span>Always disconnect power before rewiring.</span>
+    </footer>
+  </main>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="js/core.js"></script>
+<script src="js/setup.js"></script>
+<script src="js/serial.js"></script>
+<script src="js/code.js"></script>
+<script src="js/library.js"></script>
+<script src="js/health.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>
